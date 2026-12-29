@@ -14,6 +14,7 @@
     "build:thunderbird": "node scripts/build-thunderbird.js",
     "build:android:web": "node scripts/build-android.js",
     "build:android": "npm run build:android:web && npm run sync -w icanban-android && npm run assemble -w icanban-android",
+    "release:android": "npm run build:android:web && npm run sync -w icanban-android && npm run release -w icanban-android",
     "test": "node --test \"packages/*/test/*.test.js\""
   },
   "engines": {

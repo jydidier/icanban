@@ -3,3 +3,6 @@ dist/
 *.log
 .env
 config.json
+keystore.properties
+*.jks
+*.keystore

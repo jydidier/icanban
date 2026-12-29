@@ -33,7 +33,7 @@ npm run build:android
 ```
 
 There is one APK per processor architecture in
-`apps/android/android/app/build/outputs/apk/debug/`, about 130 MB each because
+`apps/android/android/app/build/outputs/apk/debug/`, about 45 MB each because
 of the embedded Node.js. Recent phones need `arm64-v8a`:
 
 ```
@@ -46,6 +46,47 @@ is enough.
 
 Only certificates known to Node.js are accepted: a server with a self-signed
 certificate cannot be used over `https`.
+
+### Releasing on GitHub
+
+Android only updates an application with an APK signed by the same key. Create
+this key once, outside the repository, and keep a copy of it and of its
+password: without them, the application has to be uninstalled before
+installing another version, and its accounts entered again.
+
+```
+$JAVA_HOME/bin/keytool -genkeypair -keystore ~/icanban.jks -alias icanban \
+    -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then create `apps/android/android/keystore.properties`, ignored by git:
+
+```
+storeFile=/home/me/icanban.jks
+storePassword=...
+keyAlias=icanban
+keyPassword=...
+```
+
+For each release:
+
+1. Increase `versionCode` and set `versionName` in
+   `apps/android/android/app/build.gradle`.
+2. Run `npm run release:android`. The files named `-release.apk` in
+   `apps/android/android/app/build/outputs/apk/release/` are signed; the name
+   ends with `-release-unsigned.apk` when the key was not found.
+3. Publish them:
+
+```
+gh release create android-v0.1.0 --title "icanban-android 0.1.0" \
+    apps/android/android/app/build/outputs/apk/release/*-release.apk
+```
+
+On the phone, download the `arm64-v8a` file and allow the browser to install
+applications. A debug APK has another signature: uninstall it first.
+
+The icon is drawn in `packages/core/images/icanban.svg`; the files
+`drawable/ic_launcher_*.xml` contain the same shapes for Android.
 
 ## Tests
 

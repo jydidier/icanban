@@ -1,3 +1,5 @@
+<img src="packages/core/images/icanban.svg" alt="" width="96"/>
+
 # iCanban
 
 iCanban shows iCalendar tasks (`VTODO`) as a Kanban board. This repository

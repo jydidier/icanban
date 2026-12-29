@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- same drawing as packages/core/images/icanban.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M32.5,32h9a2.5,2.5 0 0 1 2.5,2.5v39a2.5,2.5 0 0 1 -2.5,2.5h-9a2.5,2.5 0 0 1 -2.5,-2.5v-39a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#F5B82E" android:pathData="M32,35h10v4.5l-2.5,2.5h-7.5zM32,44h10v4.5l-2.5,2.5h-7.5zM32,53h10v4.5l-2.5,2.5h-7.5z"/>
+    <path android:fillColor="#C98F0A" android:pathData="M42,39.5h-2.5v2.5zM42,48.5h-2.5v2.5zM42,57.5h-2.5v2.5z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M49.5,32h9a2.5,2.5 0 0 1 2.5,2.5v39a2.5,2.5 0 0 1 -2.5,2.5h-9a2.5,2.5 0 0 1 -2.5,-2.5v-39a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#3584E4" android:pathData="M49,35h10v4.5l-2.5,2.5h-7.5zM49,44h10v4.5l-2.5,2.5h-7.5zM49,53h10v4.5l-2.5,2.5h-7.5zM49,62h10v4.5l-2.5,2.5h-7.5z"/>
+    <path android:fillColor="#1B5FB4" android:pathData="M59,39.5h-2.5v2.5zM59,48.5h-2.5v2.5zM59,57.5h-2.5v2.5zM59,66.5h-2.5v2.5z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M66.5,32h9a2.5,2.5 0 0 1 2.5,2.5v39a2.5,2.5 0 0 1 -2.5,2.5h-9a2.5,2.5 0 0 1 -2.5,-2.5v-39a2.5,2.5 0 0 1 2.5,-2.5z"/>
+    <path android:fillColor="#2EB872" android:pathData="M66,35h10v4.5l-2.5,2.5h-7.5zM66,44h10v4.5l-2.5,2.5h-7.5z"/>
+    <path android:fillColor="#1B8A50" android:pathData="M76,39.5h-2.5v2.5zM76,48.5h-2.5v2.5z"/>
+</vector>

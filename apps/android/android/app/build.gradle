@@ -7,6 +7,13 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Signing key of the releases, see docs/BUILD.md. Never commit it.
+def keystoreFile = file(findProperty('icanbanKeystore') ?: rootProject.file('keystore.properties'))
+def keystore = new Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystore.load(it) }
+}
+
 android {
     namespace = "io.github.jydidier.icanban"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -31,9 +38,28 @@ android {
             universalApk false
         }
     }
+    // compressed native libraries: far smaller downloads from GitHub
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile = file(keystore['storeFile'])
+                storePassword = keystore['storePassword']
+                keyAlias = keystore['keyAlias']
+                keyPassword = keystore['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            // without a key, the APKs are built but remain unsigned
+            signingConfig = keystoreFile.exists() ? signingConfigs.release : null
+            // little to gain next to Node.js, and plugins are found by reflection
+            minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
