@@ -13,4 +13,13 @@ Part of the internationalization support was due to the i18n.js script. Its
 original source code and repository can be found there:
 <https://github.com/erosman/HTML-Internationalization>
 
-See also [LICENSE.md]
+icanban-android also embeds, as npm packages or native libraries:
+- ical.js (MPL-2.0): <https://github.com/kewisch/ical.js>
+- tsdav (MIT): <https://github.com/natelindev/tsdav>
+- Capacitor (MIT): <https://github.com/ionic-team/capacitor>
+- @capawesome/capacitor-nodejs (MIT), with its build of Node.js for Mobile Apps:
+  <https://github.com/capawesome-team/capacitor-plugins>
+- @aparajita/capacitor-secure-storage (MIT):
+  <https://github.com/aparajita/capacitor-secure-storage>
+
+See also [LICENSE](LICENSE) and [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).

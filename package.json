@@ -1,0 +1,26 @@
+{
+  "name": "icanban",
+  "version": "1.3.0",
+  "private": true,
+  "description": "iCalendar tasks (VTODO) as a Kanban board, for Thunderbird and Android",
+  "author": "Jean-Yves Didier",
+  "license": "MPL-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:thunderbird": "node scripts/build-thunderbird.js",
+    "build:android:web": "node scripts/build-android.js",
+    "build:android": "npm run build:android:web && npm run sync -w icanban-android && npm run assemble -w icanban-android",
+    "test": "node --test \"packages/*/test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4"
+  }
+}

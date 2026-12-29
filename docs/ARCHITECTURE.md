@@ -1,0 +1,51 @@
+# Architecture
+
+```
+packages/core        1. core: board pages, jCal model, translations
+packages/adapter     2. adaptation layer: Thunderbird's calendar API over CalDAV
+  src/client            runs in the pages
+  src/node              runs in Node.js
+apps/thunderbird     3. platform: manifest, calendar experiments, platform.js
+apps/android         3. platform: Capacitor project, accounts page, platform.js
+scripts              assembles core + platform in dist/
+```
+
+`icanban-thunderbird` uses layers 1 and 3 only: Thunderbird provides the
+calendar API. `icanban-android` uses all of them.
+
+## From the core to the platform
+
+The core is plain JavaScript, without any build step, and knows nothing about
+the platform. It imports `../platform/platform.js`, which each application
+provides, with these exports:
+
+| Export | Role |
+| --- | --- |
+| `calendars`, `items` | same methods and events as `messenger.calendar` in the Thunderbird experiments |
+| `i18n.getMessage(key)` | translated text |
+| `storage.get(key)`, `storage.set(key, value)` | asynchronous preferences |
+| `notifyError(error)` | tells the user about a failure |
+| `setupPage()` | optional; called before the first display, may fill `#platformActions` in the toolbar |
+
+Beware of the order of the arguments: `items.move(fromCalendarId, id, toCalendarId)`.
+
+## icanban-android
+
+```
+board.html ── platform.js ── adapter/client ══ Capawesome bridge ══ adapter/node ── CalDAV
+                   └── Android Keystore (accounts)
+```
+
+- Pages and Node.js exchange `{ id, method, params }` requests and their
+  responses over the plugin's message bridge. No network port is opened.
+- Accounts are stored encrypted by the pages, and handed over to Node.js, which
+  only keeps them in memory.
+- The application works online only. Each display of the board asks the servers
+  what changed, and downloads again the calendars whose `ctag` differs.
+- Changes are sent with the `ETag` of the task: a task modified elsewhere in the
+  meantime is reported as a conflict, never overwritten.
+- `adapter/node/vtodo.js` converts tasks. The pages work with UTC or device
+  time; dates which were not edited keep their original time zone.
+- `account.auth.type` selects an entry of `adapter/node/auth.js`. Only `basic`
+  exists; OAuth would be another entry. Google is out of reach this way: its
+  CalDAV interface does not support `VTODO`.

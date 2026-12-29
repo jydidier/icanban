@@ -1,19 +1,57 @@
-To try the working copy in Thunderbird:
+# Building
 
-1. Open `about:debugging` in Thunderbird.
+Run `npm install` once at the root. Node.js 24 or later is required.
+
+## Thunderbird
+
+`npm run build:thunderbird` produces `dist/thunderbird` and
+`dist/icanban-thunderbird-<version>.xpi`; the version is the one of
+`apps/thunderbird/manifest.json`.
+
+To try the working copy:
+
+1. Build it, then open `about:debugging` in Thunderbird.
 2. Select **This Thunderbird**.
-3. Click **Load Temporary Add-on...** and select this project's `manifest.json`.
+3. Click **Load Temporary Add-on...** and select `dist/thunderbird/manifest.json`.
 4. Open the Kanban board from the toolbar button or the **Tools** menu.
 
-The temporary add-on is unloaded when Thunderbird closes, so repeat these steps
-after restarting. Check **Tools > Developer Tools > Error Console** if it fails
-to load or the board does not work.
+The temporary add-on is unloaded when Thunderbird closes. Check **Tools >
+Developer Tools > Error Console** if it fails to load.
 
-The manifest currently declares support through Thunderbird 153.x. This only
-allows installation on those versions; the add-on's calendar experiment APIs
-still need to be tested there.
+The sources of `packages/core` and `apps/thunderbird` cannot be loaded directly:
+they have to be assembled first.
 
-To build a release XPI from a tagged commit, use:
+## Android
+
+Requirements: JDK 21 or later and the Android SDK. The first build downloads the
+missing SDK components and the Node.js runtime.
+
 ```
-git archive --format=zip -o incanban-tag.xpi tag
+export JAVA_HOME=~/android-studio/jbr   # the JDK of Android Studio will do
+export ANDROID_HOME=~/Android/Sdk
+npm run build:android
+```
+
+There is one APK per processor architecture in
+`apps/android/android/app/build/outputs/apk/debug/`, about 130 MB each because
+of the embedded Node.js. Recent phones need `arm64-v8a`:
+
+```
+adb install apps/android/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+```
+
+`npm run open -w icanban-android` opens the project in Android Studio. After a
+change of the pages, `npm run build:android:web && npm run sync -w icanban-android`
+is enough.
+
+Only certificates known to Node.js are accepted: a server with a self-signed
+certificate cannot be used over `https`.
+
+## Tests
+
+`npm test` runs the unit tests. The CalDAV tests need a server with at least two
+empty task calendars, for instance [Radicale](https://radicale.org):
+
+```
+CALDAV_URL=http://localhost:5232/ CALDAV_USER=test CALDAV_PASSWORD=test npm test
 ```

@@ -1,2 +1,30 @@
-# icanban
-ICanban is Kanban using ical
+# iCanban
+
+iCanban shows iCalendar tasks (`VTODO`) as a Kanban board. This repository
+holds the two applications and what they share:
+
+| Application | Tasks come from | Output |
+| --- | --- | --- |
+| [icanban-thunderbird](apps/thunderbird) | the calendars of Thunderbird | XPI add-on |
+| [icanban-android](apps/android) | one or several CalDAV accounts | APK |
+
+It replaces the `icanban-thunderbird` and `icanban-express` repositories, whose
+histories are part of this one.
+
+## Quick start
+
+Node.js 24 or later is required.
+
+```
+npm install
+npm test
+npm run build:thunderbird   # dist/icanban-thunderbird-<version>.xpi
+npm run build:android       # APKs, see docs/BUILD.md for the requirements
+```
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the three layers and their contracts
+- [docs/BUILD.md](docs/BUILD.md): building, trying and testing
+
+## License
+
+[MPL-2.0](LICENSE). See [NOTICE.md](NOTICE.md) for third-party components.
