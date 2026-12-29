@@ -13,7 +13,7 @@ import { assembleCore, readJson, root } from './lib.js';
 const source = `${root}/apps/thunderbird`;
 const destination = `${root}/dist/thunderbird`;
 
-await assembleCore(destination);
+await assembleCore(destination, { 'ical.js': { 'dist/ical.min.js': 'ical.min.js' } });
 for (const entry of ['manifest.json', 'experiments', 'platform', 'scripts']) {
     await cp(`${source}/${entry}`, `${destination}/${entry}`, { recursive: true });
 }

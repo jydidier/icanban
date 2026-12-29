@@ -262,5 +262,17 @@
     "confirmOverwrite": {
         "message": "このタスクは、開いた後に別の場所で変更されました。その変更を自分の変更で置き換えますか？",
         "description": "Question when a task was changed elsewhere during its edition"
+    },
+    "errorOther": {
+        "message": "予期しないエラー：",
+        "description": "Prefix of an unexpected error"
+    },
+    "recurringTask": {
+        "message": "繰り返しタスク",
+        "description": "Title of the symbol of a recurring task"
+    },
+    "confirmSeries": {
+        "message": "これは繰り返しタスクです。完了にすると、すべての繰り返しが終了します。続けますか？",
+        "description": "Question before completing a recurring task"
     }
 }

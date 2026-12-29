@@ -59,9 +59,6 @@
     "errorNotFound": {
         "message": "Cette tâche ou ce calendrier n'existe plus sur le serveur."
     },
-    "errorOther": {
-        "message": "Erreur inattendue :"
-    },
     "errorAccounts": {
         "message": "Les comptes enregistrés n'ont pas pu être lus. Fermez puis rouvrez l'application avant de les saisir à nouveau.",
         "description": "Error when the accounts cannot be read"

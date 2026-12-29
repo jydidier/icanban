@@ -6,7 +6,9 @@
   "license": "MPL-2.0",
   "type": "module",
   "exports": {
-    "./jcal.js": "./scripts/jcal.js"
+    "./jcal.js": "./scripts/jcal.js",
+    "./timezone.js": "./scripts/timezone.js",
+    "./toast.js": "./scripts/toast.js"
   },
   "dependencies": {
     "bootstrap": "5.3.9",

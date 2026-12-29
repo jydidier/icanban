@@ -59,9 +59,6 @@
     "errorNotFound": {
         "message": "このタスクまたはカレンダーはサーバー上に存在しません。"
     },
-    "errorOther": {
-        "message": "予期しないエラー："
-    },
     "errorAccounts": {
         "message": "保存されたアカウントを読み込めませんでした。再入力する前に、アプリを閉じて開き直してください。",
         "description": "Error when the accounts cannot be read"

@@ -164,6 +164,11 @@ file.
 <https://github.com/erosman/HTML-Internationalization>, by erosman.
 `scripts/i18n.js` is adapted from it. Its author did not state any license.
 
+### ical.js
+
+<https://github.com/kewisch/ical.js>, MPL-2.0, whose text is in the `LICENSE` file.
+Included without modification.
+
 ## icanban-thunderbird
 
 ### Calendar experiments
@@ -172,11 +177,6 @@ file.
 `LICENSE` file. The changes are described in `experiments/NOTICE.md`.
 
 ## icanban-android
-
-### ical.js
-
-<https://github.com/kewisch/ical.js>, MPL-2.0, whose text is in the `LICENSE` file.
-Included without modification.
 
 ### tsdav
 

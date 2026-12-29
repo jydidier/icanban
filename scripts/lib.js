@@ -26,12 +26,12 @@ const LIBRARIES = {
 };
 
 /* VENDOR.md tells the reviewers of the add-on where the files come from. */
-const copyLibraries = async (destination) => {
+const copyLibraries = async (destination, libraries) => {
     const { resolve } = createRequire(`${root}/packages/core/package.json`);
     // not every package lets its files be resolved
     const find = (name) => resolve.paths(name).map(folder => `${folder}/${name}`).find(existsSync);
     const sources = [];
-    for (const [name, files] of Object.entries(LIBRARIES)) {
+    for (const [name, files] of Object.entries(libraries)) {
         const path = find(name);
         const { version } = await readJson(`${path}/package.json`);
         for (const [source, target] of Object.entries(files)) {
@@ -42,14 +42,14 @@ const copyLibraries = async (destination) => {
     await writeFile(`${destination}/VENDOR.md`, sources.join('\n') + '\n');
 };
 
-/** Starts an application folder with the pages common to all of them. */
-export const assembleCore = async (destination) => {
+/** Starts an application folder with the pages common to all of them; libraries: those it adds. */
+export const assembleCore = async (destination, libraries = {}) => {
     await rm(destination, { recursive: true, force: true });
     await mkdir(destination, { recursive: true });
     for (const folder of ['_locales', 'images', 'scripts', 'ui']) {
         await cp(`${root}/packages/core/${folder}`, `${destination}/${folder}`, { recursive: true });
     }
-    await copyLibraries(destination);
+    await copyLibraries(destination, { ...LIBRARIES, ...libraries });
     for (const file of ['LICENSE', 'THIRD-PARTY-LICENSES.md', 'NOTICE.md']) {
         await cp(`${root}/${file}`, `${destination}/${file}`);
     }

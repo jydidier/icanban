@@ -53,37 +53,38 @@ Nothing was tried on an Android device.
 - [x] **A task without a percentage cannot be saved.**
   It is shown as 0.
 - [x] **A due or start date cannot be removed.**
-- [ ] **All-day due dates are shown with a time, and a day early west of
+- [x] **All-day due dates are shown with a time, and a day early west of
   Greenwich.** [tested] 2026-12-30 becomes "12/29/2026, 7:00 PM" in New York. The
   task also becomes overdue at the start of its day (`kanban.js:755`, `:759`).
-- [ ] **Thunderbird: due dates in another time zone are wrong.** [tested]
+- [x] **Thunderbird: due dates in another time zone are wrong.** [tested]
   9:00 in New York shows as 9:00 in Paris instead of 15:00. The Android adapter
   converts them, the core does not. *Fix:* convert in
   `apps/thunderbird/platform/platform.js`, reusing the logic of `vtodo.js`.
-- [ ] **Sort dialog: "None" is not selected and Apply fails.** [tested]
+- [x] **Sort dialog: "None" is not selected and Apply fails.** [tested]
   `kanban.js:626` uses `nonePriority` instead of `noneSort`; applying then throws
   (`kanban.js:611`).
-- [ ] **Sorting by priority displays a priority on tasks which have none.**
+- [x] **Sorting by priority displays a priority on tasks which have none.**
   [tested] The comparison modifies the tasks (`kanban.js:574`, `:581`).
 - [x] **Filtering on priority "None" hides tasks without `PRIORITY`.**
   The
   filter uses the same levels as the dialog.
-- [ ] **A filter on a deleted calendar empties the board in Thunderbird.**
+- [x] **A filter on a deleted calendar empties the board in Thunderbird.**
   [tested] The query fails as a whole and only the console tells why.
   *Fix:* drop unknown calendars from the filter, and display errors.
 - [x] **The same task in two calendars was shown once.**
-- [ ] **Tasks which are each other's parent disappear.** [tested] They are counted
+- [x] **Tasks which are each other's parent disappear.** [tested] They are counted
   but never displayed (`kanban.js:837`). *Fix:* show what remains at top level.
-- [ ] **Completed tasks have no `COMPLETED` date in Thunderbird**, and the dialog
+- [x] **Completed tasks have no `COMPLETED` date in Thunderbird**, and the dialog
   can store `STATUS:COMPLETED` with 0 %. [tested] The Android adapter adds the
   date, not the percentage. *Fix:* set both in the core.
-- [ ] **Errors are hardly visible in Thunderbird.** [read] `notifyError` only writes to
+- [x] **Errors are hardly visible in Thunderbird.** [read] `notifyError` only writes to
   the console there; a failed save at least leaves the dialog open.
-- [ ] **Recurring tasks are completed as a whole.** [read] Moving one to Done
-  completes the series. Decide how they should behave.
-- [ ] The filter dialog adds a listener each time it opens (`kanban.js:485`) and
+- [x] **Recurring tasks are completed as a whole.** [read] Moving one to Done
+  completes the series. They now have a symbol, and
+  the board asks before completing the whole series.
+- [x] The filter dialog adds a listener each time it opens (`kanban.js:485`) and
   looks for `#categoryPlaceholder`, which does not exist (`:469`). [read]
-- [ ] Dropping something else than a card on the board throws (`kanban.js:114`). [read]
+- [x] Dropping something else than a card on the board throws (`kanban.js:114`). [read]
 
 ### icanban-thunderbird
 

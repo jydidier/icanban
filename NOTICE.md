@@ -1,8 +1,9 @@
-The pages embed these libraries, copied from their npm packages during the
+The applications embed these libraries, copied from their npm packages during the
 build. `VENDOR.md`, in each built application, gives the exact files and versions:
 - Bootstrap (MIT): <https://github.com/twbs/bootstrap>
 - Bootstrap Icons (MIT): <https://github.com/twbs/icons>
 - Marked (MIT): <https://github.com/markedjs/marked>
+- ical.js (MPL-2.0): <https://github.com/kewisch/ical.js>
 - DOMPurify (Apache-2.0 or MPL-2.0): <https://github.com/cure53/DOMPurify>
 
 Part of the internationalization support was due to the i18n.js script. Its
@@ -10,7 +11,6 @@ original source code and repository can be found there:
 <https://github.com/erosman/HTML-Internationalization>
 
 icanban-android also embeds, as npm packages or native libraries:
-- ical.js (MPL-2.0): <https://github.com/kewisch/ical.js>
 - tsdav (MIT): <https://github.com/natelindev/tsdav>
 - Capacitor (MIT): <https://github.com/ionic-team/capacitor>
 - @capawesome/capacitor-nodejs (MIT), with its build of Node.js for Mobile Apps:

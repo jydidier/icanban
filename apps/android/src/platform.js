@@ -6,30 +6,8 @@
 
 /* Platform of the core pages, see docs/ARCHITECTURE.md */
 import { createCalendarApi } from '@icanban/adapter/client';
+import { showMessage } from '@icanban/core/toast.js';
 import { call, describeError, i18n, loadAccounts } from './backend.js';
-
-const showMessage = (text) => {
-    let container = document.getElementById('platformToasts');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'platformToasts';
-        container.className = 'toast-container position-fixed bottom-0 start-50 translate-middle-x p-3';
-        document.body.append(container);
-    }
-    // the same error is often met by several requests in a row
-    if (Array.from(container.children).some(toast => toast.textContent === text)) return;
-
-    const toast = document.createElement('div');
-    toast.className = 'toast text-bg-danger';
-    toast.role = 'alert';
-    const body = document.createElement('div');
-    body.className = 'toast-body';
-    body.textContent = text;
-    toast.append(body);
-    container.append(toast);
-    toast.addEventListener('hidden.bs.toast', () => toast.remove());
-    bootstrap.Toast.getOrCreateInstance(toast, { delay: 6000 }).show();
-};
 
 export const notifyError = (error) => {
     console.error(error?.message ?? error);

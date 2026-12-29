@@ -9,8 +9,9 @@
  * jCal items the core pages work with.
  */
 import ICAL from 'ical.js';
+import { DATE_PROPERTIES, createZoneConverter } from '@icanban/core/timezone.js';
 
-const DATE_PROPERTIES = new Set(['dtstart', 'due', 'completed', 'created', 'last-modified', 'dtstamp']);
+const zones = createZoneConverter(ICAL);
 const DROPPED_WHEN_EMPTY = new Set(['categories', 'related-to', 'x-icanban-parent']);
 
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -34,19 +35,6 @@ export const findTodo = (calendar) => {
 
 export const getUid = (todo) => getProperty(todo, 'uid')?.[3];
 
-/* The pages only know UTC and device time: express zoned times in UTC. */
-const zonedToUtc = (calendar, property) => {
-    const [, parameters, type, value] = property;
-    if (type !== 'date-time' || !parameters.tzid || value.endsWith('Z')) return value;
-    const definition = calendar[2].find(component =>
-        component[0] === 'vtimezone' && getProperty(component, 'tzid')?.[3] === parameters.tzid);
-    if (!definition) return value;
-    const zone = new ICAL.Timezone(new ICAL.Component(structuredClone(definition)));
-    const time = ICAL.Time.fromDateTimeString(value);
-    time.zone = zone;
-    return new Date(time.toUnixTime() * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
-};
-
 /** Calendar object (jCal) -> jCal given to the pages, holding a single task. */
 export const toItem = (calendar) => {
     const todo = structuredClone(findTodo(calendar));
@@ -55,14 +43,7 @@ export const toItem = (calendar) => {
         if (name === 'categories') {
             return values.map(value => [name, parameters, type, value]);
         }
-        if (DATE_PROPERTIES.has(name)) {
-            const value = zonedToUtc(calendar, property);
-            if (value !== property[3]) {
-                const { tzid, ...others } = parameters;
-                return [[name, others, type, value]];
-            }
-        }
-        return [property];
+        return [zones.toPage(calendar, property)];
     });
     return ['vcalendar', structuredClone(calendar[1]), [todo]];
 };
@@ -87,10 +68,8 @@ export const fromPage = (todo, original = null) => {
         if (name === 'x-icanban-parent') return [name, parameters, 'unknown', value];
         if (!DATE_PROPERTIES.has(name)) return property;
 
-        // a date which was not edited keeps its time zone
-        const stored = storedTodo && getProperty(storedTodo, name);
-        if (stored && zonedToUtc(original, stored) === value) return structuredClone(stored);
-        return cleanDate(property);
+        const restored = storedTodo ? zones.fromPage(original, storedTodo, property) : property;
+        return restored === property ? cleanDate(property) : restored;
     });
 
     if (getProperty(result, 'due')) removeProperty(result, 'duration');

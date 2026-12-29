@@ -59,9 +59,6 @@
     "errorNotFound": {
         "message": "This task or calendar no longer exists on the server."
     },
-    "errorOther": {
-        "message": "Unexpected error:"
-    },
     "errorAccounts": {
         "message": "The saved accounts could not be read. Close the application and open it again before entering them anew.",
         "description": "Error when the accounts cannot be read"

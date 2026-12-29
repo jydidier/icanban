@@ -262,5 +262,17 @@
     "confirmOverwrite": {
         "message": "Эта задача была изменена в другом месте после открытия. Заменить это изменение вашим?",
         "description": "Question when a task was changed elsewhere during its edition"
+    },
+    "errorOther": {
+        "message": "Непредвиденная ошибка:",
+        "description": "Prefix of an unexpected error"
+    },
+    "recurringTask": {
+        "message": "Повторяющаяся задача",
+        "description": "Title of the symbol of a recurring task"
+    },
+    "confirmSeries": {
+        "message": "Это повторяющаяся задача: её завершение закончит всю серию. Продолжить?",
+        "description": "Question before completing a recurring task"
     }
 }

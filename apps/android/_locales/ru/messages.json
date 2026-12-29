@@ -59,9 +59,6 @@
     "errorNotFound": {
         "message": "Эта задача или календарь больше не существует на сервере."
     },
-    "errorOther": {
-        "message": "Непредвиденная ошибка:"
-    },
     "errorAccounts": {
         "message": "Не удалось прочитать сохранённые учётные записи. Прежде чем вводить их заново, закройте и снова откройте приложение.",
         "description": "Error when the accounts cannot be read"

@@ -13,10 +13,13 @@ import {
     COMPLETED, IN_PROCESS, NEEDS_ACTION, buildColumns, categoriesFor, findColumn, normalizeConfig, sameCategory
 } from './columns.js';
 import {
-    applyFields, changedFields, conflictingFields, getParent, listCategories, priorityLevel, toFields
+    applyFields, changedFields, conflictingFields, getParent, isRecurring, listCategories, priorityLevel, setStatus,
+    toFields
 } from './taskedit.js';
 import { setupColumnSettings } from './columnsettings.js';
+import { formatDate, isOverdue } from './dates.js';
 import { renderDescription } from './description.js';
+import { sortStrategies } from './sort.js';
 import { enableTouchDrag } from './touchdrag.js';
 /* provided by each application, see docs/ARCHITECTURE.md */
 import { calendars, items, i18n, storage, notifyError, setupPage } from '../platform/platform.js';
@@ -66,32 +69,33 @@ const cardId = (calendarId, id) =>
     `task-${encodeURIComponent(`${calendarId}/${id}`).replaceAll("'", '%27')}`;
 
 /* DRAG'N DROP SETUP */
-let dragover = (event) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-}
+/* type of the data of a card: anything else dropped on the board is ignored */
+const CARD_TYPE = 'application/x-icanban-task';
 
 const board = document.querySelector('.kanban-board');
+
+/* completing a recurring task ends the whole series */
+const acceptCompletion = (todo, column) =>
+    column.status !== COMPLETED || todo.status === COMPLETED || !isRecurring(todo)
+    || confirm(i18n.getMessage('confirmSeries'));
 
 /* puts a card in a column, then saves the matching status and categories */
 let moveTask = async ({ id, calendarId }, list) => {
     const column = columns[list.dataset.column];
+    const card = document.getElementById(cardId(calendarId, id));
+    if (!card) return;
     /* necessary as an instant feedback for the user */
-    list.appendChild(document.getElementById(cardId(calendarId, id)));
+    list.appendChild(card);
     try {
         let cmp = await mc.items.get(calendarId, id, { returnFormat: "jcal" });
         let jtodo = asTodo(cmp);
-        if (findColumn(columns, jtodo) === column) {
-            // nothing to save, but a subtask has to go back under its parent
+        if (findColumn(columns, jtodo) === column || !acceptCompletion(jtodo, column)) {
+            // nothing to save, but the card has to go back to its place
             await refreshBoard();
             return;
         }
         // moving between two columns in process keeps the progress
-        if (jtodo.status !== column.status) {
-            jtodo.status = column.status;
-            jtodo.percentComplete = column.status === COMPLETED ? 100 : 0;
-            if (column.status !== COMPLETED) jtodo.completed = undefined;
-        }
+        setStatus(jtodo, column.status);
         jtodo.categories = categoriesFor(columns, column, jtodo.categories);
         await mc.items.update(calendarId, id, { format: "jcal", item: jtodo.data });
     } catch (error) {
@@ -102,13 +106,15 @@ let moveTask = async ({ id, calendarId }, list) => {
 
 /* handled by the board, since its columns may be replaced */
 board.addEventListener('dragover', (event) => {
-    if (event.target.closest('.kanban-board > *')) dragover(event);
+    if (!event.dataTransfer.types.includes(CARD_TYPE) || !event.target.closest('.kanban-board > *')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
 });
 
 board.addEventListener('drop', async (event) => {
     event.preventDefault();
     let list = event.target.closest('.kanban-board > *')?.querySelector('.kanban-list');
-    let data = event.dataTransfer.getData("text/plain");
+    let data = event.dataTransfer.getData(CARD_TYPE);
     if (list && data) {
         await moveTask(JSON.parse(data), list);
     }
@@ -151,6 +157,7 @@ const readCategories = () => listCategories(taskCategoriesField.value);
 
 /* The chosen column and the categories always agree in the dialog. */
 let knownCategories = [];
+let shownStatus = null;
 
 const putInColumn = (column, taskCategories) => {
     taskColumn.value = taskColumns.indexOf(column);
@@ -158,7 +165,15 @@ const putInColumn = (column, taskCategories) => {
     taskCategoriesField.value = knownCategories.join(', ');
 };
 
-taskColumn.addEventListener('change', () => putInColumn(taskColumns[taskColumn.value], readCategories()));
+taskColumn.addEventListener('change', () => {
+    const { status } = taskColumns[taskColumn.value];
+    putInColumn(taskColumns[taskColumn.value], readCategories());
+    // the last column stands for 100 %; otherwise the progress typed is kept
+    if (status !== shownStatus && [status, shownStatus].includes(COMPLETED)) {
+        document.getElementById('taskPercentComplete').value = status === COMPLETED ? 100 : 0;
+    }
+    shownStatus = status;
+});
 
 const syncTaskColumn = () => {
     if (taskColumns[taskColumn.value]?.status !== IN_PROCESS) return;
@@ -206,6 +221,7 @@ const showFields = (fields) => {
     taskCategoriesField.value = fields.categories;
     taskColumn.value = taskColumns.indexOf(fields.column);
     knownCategories = readCategories();
+    shownStatus = fields.column.status;
 };
 
 const hideTaskModal = () => {
@@ -222,7 +238,7 @@ const storeTask = async ({ id, calendarId, loaded, shown }) => {
 
     if (!id) {
         const item = new JCAL.Todo();
-        item.status = fields.column.status;
+        item.status = NEEDS_ACTION;
         item.percentComplete = 0;
         applyFields(item, fields, changedFields(toFields(item, taskColumns), fields), taskColumns);
         await mc.items.create(newCalendarId, {type: 'task', format: 'jcal', item: item.data});
@@ -233,6 +249,7 @@ const storeTask = async ({ id, calendarId, loaded, shown }) => {
     const changed = changedFields(shown, fields);
     if (conflictingFields(changed, loaded, toFields(item, taskColumns), fields).length > 0
         && !confirm(i18n.getMessage('confirmOverwrite'))) return false;
+    if (changed.includes('column') && !acceptCompletion(item, fields.column)) return false;
 
     applyFields(item, fields, changed, taskColumns);
     await mc.items.update(calendarId, id, {format: 'jcal', item: item.data});
@@ -438,6 +455,11 @@ let populateCalendars = (calendars, filterList) => {
     });
 };
 
+document.getElementById('calendarCapability').addEventListener('change', async (event) => {
+    capability = event.target.checked ? {tasksSupported: true} : {};
+    populateCalendars(await mc.calendars.query(capability), document.getElementById('calendarList'));
+});
+
 if (filterModal) {
     filterModal.addEventListener('show.bs.modal', async (event) => {
         let calendars = await mc.calendars.query(capability);
@@ -455,10 +477,6 @@ if (filterModal) {
 
         if (filter.categories !== undefined && filter.categories.length > 0) {
             allCategories.checked = false;
-            for (let c of filter.categories) {
-                let cat = document.querySelector(`#categoryPlaceholder input[value="${c}"]`);
-                if (cat) cat.checked = true;
-            }
         }
 
         if (filter.priority !== undefined) {
@@ -471,12 +489,6 @@ if (filterModal) {
         } else {
             calendarCapability.checked = false;
         }
-
-        calendarCapability.addEventListener('change', async (event) => {
-            capability = event.target.checked ? {tasksSupported: true} : {};
-            let calendars = await mc.calendars.query(capability);
-            populateCalendars(calendars, filterList);
-        });
 
         let checkboxesPrio = document.querySelectorAll('#priorityList input');
         checkboxesPrio.forEach(checkbox => {
@@ -556,44 +568,6 @@ if (allCategories) {
 
 /* handling modal for sorting */
 
-const sortStrategies = {
-    // priority values are inverted with 1 being the highest priority
-    "priorityASort": (ai, bi) => {
-        const a = asTodo(ai);
-        const b = asTodo(bi); 
-        a.priority = a.priority || 5; // none given is normal priority
-        b.priority = b.priority || 5;
-        return b.priority - a.priority;
-    },
-    "priorityDSort": (ai, bi) => {
-        const a = asTodo(ai);
-        const b = asTodo(bi);
-        a.priority = a.priority || 5;
-        b.priority = b.priority || 5;
-        return a.priority - b.priority;
-    },
-    "percentCompleteASort": (ai, bi) => {
-        const a = asTodo(ai);
-        const b = asTodo(bi);
-        return a.percentComplete - b.percentComplete;
-    },
-    "percentCompleteDSort": (ai, bi) => {
-        const a = asTodo(ai);
-        const b = asTodo(bi);
-        return b.percentComplete - a.percentComplete;
-    },
-    "dueDateASort" : (ai, bi) => {
-        const a = asTodo(ai);
-        const b = asTodo(bi);
-        return (new String(a.due || '')).localeCompare(b.due || '');
-    },
-    "dueDateDSort" : (ai, bi) => {
-        const a = asTodo(ai);
-        const b = asTodo(bi);
-        return (new String(b.due || '')).localeCompare(a.due || '');
-    }
-}
-
 const applySortButton = document.getElementById('applySort');
 
 if (applySortButton) {
@@ -613,7 +587,7 @@ if (sortModal) {
             let sortValue = Object.keys(sortStrategies).find(key => sortStrategies[key] === sort);
             document.getElementById(sortValue).checked = true;
         } else {
-            document.getElementById('nonePriority').checked = true;
+            document.getElementById('noneSort').checked = true;
         }
     });
 }
@@ -694,7 +668,7 @@ let populateBoard = async () => {
         return true;
     });
     if (sort) {
-        items.sort(sort);
+        items.sort((a, b) => sort(asTodo(a), asTodo(b)));
     }
     
     let counts = columns.map(() => 0);
@@ -712,7 +686,7 @@ let populateBoard = async () => {
             card.dataset.id = element.id;
             card.dataset.calendarId = element.calendarId;
             card.addEventListener("dragstart", (event) => {
-                event.dataTransfer.setData("text/plain", JSON.stringify({id : element.id, calendarId: element.calendarId}));
+                event.dataTransfer.setData(CARD_TYPE, JSON.stringify({id : element.id, calendarId: element.calendarId}));
                 event.dataTransfer.dropEffect = "move";
             });
             let calendar = await mc.calendars.get(element.calendarId);
@@ -742,16 +716,22 @@ let populateBoard = async () => {
                 cardFooter.appendChild(cardDueDate);
                 cardFooter.appendChild(
                     document.createTextNode(
-                        ` ${(new Date(todo.due)).toLocaleString()} `
+                        ` ${formatDate(todo.due)} `
                     )
                 );
                 /** TODO reevaluate how a task is indicated as completed (is 100% enough) */
-                if (todo.status !== 'COMPLETED' && Date.now() > Date.parse(todo.due)) {
+                if (todo.status !== 'COMPLETED' && isOverdue(todo.due)) {
                     cardFooter.classList.add('text-danger');
                     cardFooter.style.fontWeight = 'bold';
                 }
             } else {
                 cardFooter.classList.add('text-muted');
+            }
+            if (isRecurring(todo)) {
+                const recurring = document.createElement('span');
+                recurring.className = 'bi-arrow-repeat';
+                recurring.title = i18n.getMessage('recurringTask');
+                cardFooter.append(recurring, ' ');
             }
             /** TODO may not be need anymore -> filter out 0% and 100% instead of status*/
             if (todo.percentComplete && todo.status === "IN-PROCESS") {
@@ -815,7 +795,6 @@ let populateBoard = async () => {
             // elements may not be in the DOM yet
             const parent = getParent(todo);
             if (parent) {
-                console.log("added to parent map", todo);
                 // normally in the same calendar
                 const parents = items.filter(({ id }) => id === parent);
                 const { calendarId } = parents.find(item => item.calendarId === element.calendarId)
@@ -827,27 +806,28 @@ let populateBoard = async () => {
         }
     }
 
-    // not good yet
-    let oldSize = parentMap.size + 1;
-    while (parentMap.size > 0 && oldSize > parentMap.size) {
-        oldSize = parentMap.size;
-        parentMap.forEach((value,key) => {      
-            console.log("trying to add", value);      
-            let parent = document.getElementById(value.parent);
-            if (parent) {
-                parent.querySelector('.card-children').appendChild(value.card);
-                parent.querySelector('.bi-plus-square-fill').hidden = false;
-                parent.querySelector('.bi-plus-square-fill').dataset.bsTarget = `#${value.parent} .card-children`;
-                parentMap.delete(key);
+    while (parentMap.size > 0) {
+        const { size } = parentMap;
+        parentMap.forEach(({ parent, isKnown, card, todo }, key) => {
+            const parentCard = document.getElementById(parent);
+            if (parentCard) {
+                const unfold = parentCard.querySelector('.bi-plus-square-fill');
+                parentCard.querySelector('.card-children').appendChild(card);
+                unfold.hidden = false;
+                unfold.dataset.bsTarget = `#${parent} .card-children`;
+            } else if (!isKnown) {
+                listOf(todo).appendChild(card);
             } else {
-                console.log("failed to add", value);    
-                // we have to check if the requested element is in the item list
-                if (!value.isKnown) {
-                    listOf(value.todo).appendChild(value.card);
-                    parentMap.delete(key);
-                }
+                return; // its parent may come later
             }
+            parentMap.delete(key);
         });
+        // only tasks which are their own ancestors are left: start with any of them
+        if (parentMap.size === size) {
+            const [[key, { card, todo }]] = parentMap;
+            listOf(todo).appendChild(card);
+            parentMap.delete(key);
+        }
     }
 
     board.querySelectorAll('.column-count').forEach((badge, index) => { badge.textContent = counts[index]; });

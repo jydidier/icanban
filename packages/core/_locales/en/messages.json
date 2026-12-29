@@ -262,5 +262,17 @@
     "confirmOverwrite": {
         "message": "This task was changed elsewhere since you opened it. Replace that change with yours?",
         "description": "Question when a task was changed elsewhere during its edition"
+    },
+    "errorOther": {
+        "message": "Unexpected error:",
+        "description": "Prefix of an unexpected error"
+    },
+    "recurringTask": {
+        "message": "Recurring task",
+        "description": "Title of the symbol of a recurring task"
+    },
+    "confirmSeries": {
+        "message": "This is a recurring task: completing it ends the whole series. Continue?",
+        "description": "Question before completing a recurring task"
     }
 }
