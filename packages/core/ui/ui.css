@@ -47,9 +47,23 @@ body {
 
 .required::after {
     content: " * ";
-    color: darkred;
+    color: var(--bs-danger);
 }
 
+
+/* the grey of Bootstrap is hard to read on a dark background */
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: var(--bs-secondary-color);
+    --bs-btn-disabled-color: var(--bs-tertiary-color);
+}
+
+.card-action {
+    float: right;
+    padding: 0 0.15rem;
+    border: 0;
+    background: none;
+    color: var(--bs-link-color);
+}
 
 .license-text {
     white-space: pre-wrap;
@@ -87,7 +101,7 @@ body {
         -webkit-touch-callout: none;
     }
 
-    .card-footer > a {
+    .card-action {
         font-size: 1.4rem;
         padding: 0 0.4rem;
     }

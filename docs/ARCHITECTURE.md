@@ -34,12 +34,16 @@ Beware of the order of the arguments: `items.move(fromCalendarId, id, toCalendar
 | Script | Role |
 | --- | --- |
 | `kanban.js` | entry point: state of the board, columns, drag and drop, refresh |
-| `cards.js` | cards, and place of the subtasks |
+| `cards.js` | cards |
+| `theme.js` | light or dark theme of the system, for every page |
 | `taskdialog.js`, `filterdialog.js`, `sortdialog.js`, `columnsettings.js`, `licenses.js` | dialogs |
-| `taskedit.js`, `filter.js`, `sort.js`, `columns.js`, `dates.js` | rules, without any access to the page: tested in `packages/core/test` |
+| `taskedit.js`, `filter.js`, `sort.js`, `columns.js`, `subtasks.js`, `dates.js` | rules, without any access to the page: tested in `packages/core/test` |
 
 `kanban.js` owns the state. The dialogs read it through functions, and give the
 choices of the user back through others (`onApply`, `onSave`).
+
+A refresh reads all the tasks again, but only replaces the cards of those which
+changed: the others keep what the user unfolded, the focus and their place.
 
 ## Security
 
@@ -86,7 +90,8 @@ board.html ── platform.js ── adapter/client ══ Capawesome bridge ═
 - Accounts are stored encrypted by the pages, and handed over to Node.js, which
   only keeps them in memory.
 - The application works online only. Each display of the board asks the servers
-  what changed, and downloads again the calendars whose `ctag` differs.
+  what changed: in the calendars whose `ctag` differs, only the tasks whose `ETag`
+  does are downloaded again.
 - Operations on an account run one at a time. A server has 15 s to start answering
   a request, and an operation 45 s, waiting included: nothing goes on once the
   pages, after 60 s, have given up. Accounts which could not be read are listed

@@ -11,6 +11,7 @@ const form = element('accountForm');
 const status = element('accountStatus');
 const submit = element('accountSave');
 
+document.documentElement.lang = i18n.getMessage('languageCode');
 document.querySelectorAll('[data-i18n]').forEach(node => node.append(i18n.getMessage(node.dataset.i18n)));
 
 let unreadable = null; // error met when reading the accounts already stored

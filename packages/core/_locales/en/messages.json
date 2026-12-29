@@ -278,5 +278,21 @@
     "licensesButton": {
         "message": "Licenses",
         "description": "Button showing the licenses, and title of their dialog"
+    },
+    "languageCode": {
+        "message": "en",
+        "description": "Language of these texts, for the pages"
+    },
+    "editTaskButton": {
+        "message": "Edit",
+        "description": "Button of a card"
+    },
+    "deleteTaskButton": {
+        "message": "Delete",
+        "description": "Button of a card"
+    },
+    "subtasksButton": {
+        "message": "Subtasks",
+        "description": "Button of a card showing its subtasks"
     }
 }

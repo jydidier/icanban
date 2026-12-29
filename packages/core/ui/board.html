@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html data-bs-theme="auto">
+<html>
     <head>
         <title data-i18n="boardTitle"></title>
         <meta charset="utf-8"/>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <script src="../scripts/theme.js"></script>
         <link rel="stylesheet" type="text/css" href="ui.css"/>
         <link rel="stylesheet" type="text/css" href="../vendor/bootstrap.min.css"/>
         <link rel="stylesheet" type="text/css" href="../vendor/bootstrap-icons.min.css"/>
@@ -318,18 +319,18 @@
             <div class="kanban-item" draggable="true">
                 <div class="card">
                     <div class="card-body">
-                        <h7 class="card-title title-ellipsis" data-bs-toggle="collapse" role="button">
+                        <span class="card-title title-ellipsis">
                                 <span class="card-icon"></span>
-                        </h7>
+                        </span>
                         <div class="card-text collapse"></div>
                     </div>
                     <div class="card-footer">
                         <div class="progress" role="progressbar" style="height: 3px;" hidden>
                             <div class="progress-bar" style="width:0%"></div>
                         </div>
-                        <a class="bi-trash3-fill" style="float: right;"></a>
-                        <a class="bi-plus-square-fill" style="float: right" data-bs-toggle="collapse" hidden></a>
-                        <a class="bi-pencil-fill" style="float: right;" data-bs-toggle="modal" data-bs-target="#taskModal"></a>
+                        <button type="button" class="card-action bi-trash3-fill" data-i18n="deleteTaskButton|title"></button>
+                        <button type="button" class="card-action bi-plus-square-fill" data-bs-toggle="collapse" aria-expanded="false" data-i18n="subtasksButton|title" hidden></button>
+                        <button type="button" class="card-action bi-pencil-fill" data-bs-toggle="modal" data-bs-target="#taskModal" data-i18n="editTaskButton|title"></button>
                     </div>
                 </div>
                 <div class="card-children collapse"></div>

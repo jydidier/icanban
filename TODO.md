@@ -158,16 +158,18 @@ Nothing was tried on an Android device.
 
 ## 6. Performance and comfort
 
-- [ ] Each card requests its calendar one after the other (`kanban.js:726`): load
-  the calendars once per refresh.
-- [ ] Each change redraws the whole board, which folds the descriptions back.
-- [ ] A changed calendar is downloaded entirely, completed tasks included. Use
-  `sync-collection`, or only fetch the tasks whose `ETag` changed.
-- [ ] A parent can only be chosen after a task has been created.
-- [ ] `data-bs-theme="auto"` is not known to Bootstrap: there is no dark theme.
-- [ ] Accessibility: card actions are links without address or label, so they are
+- [x] Each card requested its calendar one after the other. Each calendar is now
+  requested once per refresh.
+- [x] Each change redrew the whole board, which folded the descriptions back. The
+  cards of the tasks which have not changed stay in place.
+- [x] A changed calendar was downloaded entirely, completed tasks included. Only the
+  tasks whose `ETag` changed are; the first display still downloads all of them.
+- [x] A parent could only be chosen after a task had been created.
+- [x] `data-bs-theme="auto"` is not known to Bootstrap: there was no dark theme. The
+  theme is now the one of the system. To check on a phone.
+- [x] Accessibility: card actions were links without address or label, so they were
   out of reach of the keyboard and unnamed for screen readers; the labels of the
-  sort dialog point to missing identifiers; `<html>` has no `lang`.
+  sort dialog pointed to missing identifiers; `<html>` had no `lang`.
 
 ## Checked, nothing to report
 

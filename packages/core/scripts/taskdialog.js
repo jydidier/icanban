@@ -98,7 +98,7 @@ const hideTaskModal = () => {
 /* returns false when the user prefers not to replace the change of someone else */
 const storeTask = async ({ id, calendarId, loaded, shown }) => {
     const fields = readFields();
-    const newCalendarId = document.getElementById('taskCalendar').value;
+    const newCalendarId = taskCalendar.value;
 
     if (!id) {
         const item = new JCAL.Todo();
@@ -170,12 +170,37 @@ const fillCategories = () => {
     }));
 };
 
+const taskCalendar = document.getElementById('taskCalendar');
+
+const queryTasks = (calendarId) => items.query({ type: 'task', returnFormat: 'jcal', calendarId });
+
+const showParents = (tasks, parent) => {
+    const parents = tasks.map(item => new Option(asTodo(item).summary, item.id));
+    // deleted, or in another calendar: still shown, as it is kept
+    if (parent && !parents.some(({ value }) => value === parent)) parents.push(new Option(parent, parent));
+    document.getElementById('taskParent').replaceChildren(new Option(i18n.getMessage('noParentTask'), ''), ...parents);
+};
+
+/* the parent of a new task is one of the calendar it is created in */
+const loadParents = async () => {
+    if (!editedTask || editedTask.id) return;
+    const { signal } = taskModalOpening;
+    const calendarId = taskCalendar.value;
+    showParents([], null);
+    try {
+        const tasks = await queryTasks(calendarId);
+        if (!signal.aborted && taskCalendar.value === calendarId) showParents(tasks, null);
+    } catch (error) {
+        notifyError(error);
+    }
+};
+
 const loadTask = async (id, calendarId, signal) => {
     const [todo, calendar, allCalendars, siblings] = await Promise.all([
         id ? items.get(calendarId, id, { returnFormat: "jcal" }).then(asTodo) : null,
         id ? calendars.get(calendarId) : null,
         calendars.query(getState().capability),
-        id ? items.query({ type: 'task', returnFormat: 'jcal', calendarId }) : []
+        id ? queryTasks(calendarId) : []
     ]);
     // closed, or opened again for another task, in the meantime
     if (signal.aborted) return;
@@ -187,24 +212,17 @@ const loadTask = async (id, calendarId, signal) => {
         parent: '', categories: '', column: taskColumns[0]
     };
 
-    document.getElementById('taskModalColor').style.color = calendar?.color ?? 'black';
+    document.getElementById('taskModalColor').style.color = calendar?.color ?? 'currentColor';
     document.getElementById('taskModalLabel').textContent = todo ? todo.summary : i18n.getMessage("newTaskButton");
 
-    const calendarList = document.getElementById('taskCalendar');
-    calendarList.replaceChildren(...allCalendars.sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => {
+    taskCalendar.replaceChildren(...allCalendars.sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => {
         const option = new Option(name, id);
         option.style.color = 'red';
         return option;
     }));
-    calendarList.value = calendarId;
+    taskCalendar.value = calendarId;
 
-    const parents = siblings.filter(item => item.id !== id).map(item => new Option(asTodo(item).summary, item.id));
-    // deleted, or in another calendar: still shown, as it is kept
-    if (loaded.parent && !parents.some(({ value }) => value === loaded.parent)) {
-        parents.push(new Option(loaded.parent, loaded.parent));
-    }
-    document.getElementById('taskParent').replaceChildren(new Option(i18n.getMessage("noParentTask"), ''), ...parents);
-
+    showParents(siblings.filter(item => item.id !== id), loaded.parent);
     fillCategories();
     showFields(loaded);
     // read again: fields may adapt their content, such as the ends of lines
@@ -223,6 +241,8 @@ export const setupTaskDialog = (options) => {
         }
         shownStatus = status;
     });
+
+    taskCalendar.addEventListener('change', loadParents);
 
     taskCategoriesField.addEventListener('change', syncTaskColumn);
 

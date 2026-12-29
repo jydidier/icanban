@@ -104,16 +104,30 @@ class Session {
         return client;
     }
 
-    async #loadObjects(client, remote) {
-        const objects = new Map();
-        const found = await client.fetchCalendarObjects({
-            calendar: remote, filters: TODO_FILTER, urlFilter: () => true
+    /* Only downloads the tasks which are new or whose ETag changed since `known`. */
+    async #loadObjects(client, remote, known = new Map()) {
+        const knownByUrl = new Map(Array.from(known.values(), object => [object.url, object]));
+        const base = remote.url.endsWith('/') ? remote.url : `${remote.url}/`;
+        const listed = await client.calendarQuery({
+            url: remote.url, props: { 'd:getetag': {} }, filters: TODO_FILTER, depth: '1'
         });
+        const etags = new Map(listed.filter(({ href }) => href)
+            .map(({ href, props }) => [new URL(href, base).href, String(props?.getetag ?? '')]));
+        const isKnown = (url) => etags.get(url) && knownByUrl.get(url)?.etag === etags.get(url);
+        const changed = Array.from(etags.keys()).filter(url => !isKnown(url));
+        const found = changed.length === 0 ? [] : await client.fetchCalendarObjects({
+            calendar: remote, objectUrls: changed, urlFilter: () => true
+        });
+
+        const objects = new Map();
+        const add = (object) => {
+            const todo = vtodo.findTodo(object.calendar);
+            if (todo) objects.set(vtodo.getUid(todo), object);
+        };
+        Array.from(etags.keys()).filter(isKnown).forEach(url => add(knownByUrl.get(url)));
         for (const { url, etag, data } of found) {
             try {
-                const calendar = vtodo.parse(data);
-                const todo = vtodo.findTodo(calendar);
-                if (todo) objects.set(vtodo.getUid(todo), { url, etag, calendar });
+                add({ url, etag, calendar: vtodo.parse(data) });
             } catch (error) {
                 console.warn(`Ignoring unreadable task ${url}: ${error.message}`);
             }
@@ -134,7 +148,7 @@ class Session {
             calendars.set(id, {
                 id,
                 remote,
-                objects: unchanged ? known.objects : await this.#loadObjects(client, remote)
+                objects: unchanged ? known.objects : await this.#loadObjects(client, remote, known?.objects)
             });
         }));
         this.#calendars = calendars;

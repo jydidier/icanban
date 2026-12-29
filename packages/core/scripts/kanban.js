@@ -12,18 +12,24 @@ import {
     COMPLETED, IN_PROCESS, NEEDS_ACTION, buildColumns, categoriesFor, findColumn, normalizeConfig
 } from './columns.js';
 import { setupColumnSettings } from './columnsettings.js';
-import { CARD_TYPE, cardId, createCard, placeCards } from './cards.js';
+import {
+    CARD_TYPE, cardId, copyFolding, createCard, setCards, setSubtasks, unfoldDescription
+} from './cards.js';
+import { isOverdue } from './dates.js';
 import { getCategories, matchesCategories, matchesPriority } from './filter.js';
 import { setupFilterDialog } from './filterdialog.js';
 import { asTodo } from './items.js';
 import { setupLicenses } from './licenses.js';
 import { sortStrategies } from './sort.js';
 import { setupSortDialog } from './sortdialog.js';
+import { arrangeTasks } from './subtasks.js';
 import { acceptCompletion, setupTaskDialog } from './taskdialog.js';
 import { setStatus } from './taskedit.js';
 import { enableTouchDrag } from './touchdrag.js';
 /* provided by each application, see docs/ARCHITECTURE.md */
 import { calendars, items, i18n, storage, notifyError, setupPage } from '../platform/platform.js';
+
+document.documentElement.lang = i18n.getMessage('languageCode');
 
 /* default names of the columns */
 const statusLabels = {
@@ -56,9 +62,9 @@ const board = document.querySelector('.kanban-board');
 
 let shownConfig = null; // configuration of the columns on the board
 
-/* columns are only replaced when their configuration changes */
+/* columns are only replaced when their configuration changes: returns whether they were */
 const showColumns = () => {
-    if (shownConfig === state.columnConfig) return;
+    if (shownConfig === state.columnConfig) return false;
     shownConfig = state.columnConfig;
     state.columns = buildColumns(state.columnConfig, statusLabels);
     const template = document.getElementById('columnTemplate');
@@ -69,14 +75,13 @@ const showColumns = () => {
         column.querySelector('.kanban-list').dataset.column = index;
         return column;
     }));
+    return true;
 };
 
 /* TASKS */
 
-const showDescriptions = () => {
-    const [from, to] = state.isCompact ? ['collapse.show', 'collapse'] : ['collapse', 'collapse.show'];
-    board.querySelectorAll('.card-text').forEach(node => node.classList.replace(from, to));
-};
+/* on the board: card id -> { item, todo, card, signature } */
+let entries = new Map();
 
 const queryTasks = async () => {
     const found = await items.query({ type: 'task', returnFormat: 'jcal', ...state.filter });
@@ -94,26 +99,51 @@ const removeTask = async ({ calendarId, id }) => {
     if (confirm(i18n.getMessage('confirmDeletionMessage'))) await items.remove(calendarId, id);
 };
 
-const showTasks = async () => {
-    const lists = Array.from(board.querySelectorAll('.kanban-list'));
-    const clear = () => lists.forEach(list => list.replaceChildren());
-    clear();
+/* The card of a task which has not changed is used again, as the user left it. */
+const loadTasks = async () => {
+    const tasks = await queryTasks();
+    const ids = [...new Set(tasks.map(({ item }) => item.calendarId))];
+    const found = new Map(await Promise.all(ids.map(async id => [id, await calendars.get(id)])));
 
-    const counts = state.columns.map(() => 0);
-    const indexOf = (todo) => state.columns.indexOf(findColumn(state.columns, todo));
-    const entries = new Map();
-    for (const { item, todo } of await queryTasks()) {
+    const loaded = new Map();
+    for (const { item, todo } of tasks) {
         const key = cardId(item.calendarId, item.id);
-        if (entries.has(key)) continue;
-        const card = createCard(item, todo, await calendars.get(item.calendarId), () => removeTask(item));
-        entries.set(key, { item, todo, card });
-        counts[indexOf(todo)] += 1;
+        if (loaded.has(key)) continue;
+        const calendar = found.get(item.calendarId);
+        const known = entries.get(key);
+        // everything the look of a card depends on
+        const signature = JSON.stringify([item, calendar.color, Boolean(todo.due) && isOverdue(todo.due)]);
+        let card = known?.card;
+        if (known?.signature !== signature) {
+            card = createCard(item, todo, calendar, () => removeTask(item));
+            unfoldDescription(card, !state.isCompact);
+            if (known) copyFolding(known.card, card);
+        }
+        loaded.set(key, { item, todo, card, signature });
     }
-    clear(); // a card may have been dropped in the meantime
-    placeCards(entries, (card, todo) => lists[indexOf(todo)].append(card));
+    return loaded;
+};
 
-    board.querySelectorAll('.column-count').forEach((badge, index) => { badge.textContent = counts[index]; });
-    showDescriptions();
+const placeTasks = () => {
+    const { roots, childrenOf } = arrangeTasks([...entries.values()]);
+    const cardsOf = (tasks) => tasks.map(({ card }) => card);
+    const indexOf = ({ todo }) => state.columns.indexOf(findColumn(state.columns, todo));
+
+    const contents = state.columns.map(() => ({ roots: [], count: 0 }));
+    roots.forEach(entry => contents[indexOf(entry)].roots.push(entry));
+    entries.forEach(entry => { contents[indexOf(entry)].count += 1; });
+    Array.from(board.children).forEach((column, index) => {
+        setCards(column.querySelector('.kanban-list'), cardsOf(contents[index].roots));
+        column.querySelector('.column-count').textContent = contents[index].count;
+    });
+
+    // from the top, so that a card is never put in one of its own subtasks
+    const waiting = [...roots];
+    for (const entry of waiting) {
+        const children = childrenOf.get(entry);
+        setSubtasks(entry.card, cardsOf(children));
+        waiting.push(...children);
+    }
 };
 
 let inRefresh = false;
@@ -124,16 +154,23 @@ const refreshBoard = async () => {
     refreshAgain = true;
     if (inRefresh) return;
     inRefresh = true;
+    board.ariaBusy = 'true';
     try {
         while (refreshAgain) {
             refreshAgain = false;
-            showColumns();
-            await showTasks();
+            if (showColumns()) placeTasks();
+            try {
+                entries = await loadTasks();
+            } finally {
+                // even after a failure: a card may have been dropped elsewhere
+                placeTasks();
+            }
         }
     } catch (error) {
         notifyError(error);
     } finally {
         inRefresh = false;
+        board.ariaBusy = 'false';
     }
 };
 
@@ -185,7 +222,7 @@ enableTouchDrag(board, moveTask);
 const compactModeSwitch = document.getElementById('compactModeSwitch');
 compactModeSwitch.addEventListener('change', async () => {
     state.isCompact = compactModeSwitch.checked;
-    showDescriptions();
+    entries.forEach(({ card }) => unfoldDescription(card, !state.isCompact));
     await storage.set('icanban-compact-mode', { mode: state.isCompact });
 });
 

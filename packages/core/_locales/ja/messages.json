@@ -278,5 +278,21 @@
     "licensesButton": {
         "message": "ライセンス",
         "description": "Button showing the licenses, and title of their dialog"
+    },
+    "languageCode": {
+        "message": "ja",
+        "description": "Language of these texts, for the pages"
+    },
+    "editTaskButton": {
+        "message": "編集",
+        "description": "Button of a card"
+    },
+    "deleteTaskButton": {
+        "message": "削除",
+        "description": "Button of a card"
+    },
+    "subtasksButton": {
+        "message": "サブタスク",
+        "description": "Button of a card showing its subtasks"
     }
 }

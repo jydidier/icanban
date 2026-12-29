@@ -10,7 +10,7 @@ import { COMPLETED, IN_PROCESS } from './columns.js';
 import { formatDate, isOverdue } from './dates.js';
 import { renderDescription } from './description.js';
 import { getCategories } from './filter.js';
-import { getParent, isRecurring, priorityLevel } from './taskedit.js';
+import { isRecurring, priorityLevel } from './taskedit.js';
 import { i18n } from '../platform/platform.js';
 
 /** Type of the data of a dragged card: anything else dropped on the board is ignored. */
@@ -31,9 +31,11 @@ const createIcon = (name) => {
 
 const PRIORITIES = {
     1: ['bi-caret-up-fill', 'red'],
-    5: ['bi-caret-right-fill', 'black'],
+    5: ['bi-caret-right-fill', 'currentColor'],
     9: ['bi-caret-down-fill', 'green']
 };
+
+const getDescription = (card) => card.querySelector('.card-text');
 
 const showDescription = (card, todo, color) => {
     const icon = card.querySelector('.card-icon');
@@ -42,10 +44,20 @@ const showDescription = (card, todo, color) => {
         icon.style.color = color;
         return;
     }
-    const text = card.querySelector('.card-text');
+    const text = getDescription(card);
     text.append(renderDescription(todo.description));
     text.id = `collapse-${card.id}`;
-    card.querySelector('.card-title').dataset.bsTarget = `#${text.id}`;
+    // not a real button: in Firefox, a card could not be dragged by it
+    const title = card.querySelector('.card-title');
+    title.role = 'button';
+    title.tabIndex = 0;
+    title.setAttribute('aria-controls', text.id);
+    Object.assign(title.dataset, { bsToggle: 'collapse', bsTarget: `#${text.id}` });
+    title.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        title.click();
+    });
     icon.classList.add('bi-caret-down-square-fill');
     icon.style.color = `color-mix(in srgb, black 10%, ${color} 90%)`;
 };
@@ -106,53 +118,47 @@ export const createCard = ({ id, calendarId }, todo, { color }, onRemove) => {
     if (categories.length > 0) footer.append(createIcon('bi-tags-fill'), ` ${categories.join(', ')}`);
     showPriority(footer, todo);
 
+    for (const button of card.querySelectorAll('.card-action')) {
+        button.ariaLabel = `${button.title}: ${todo.summary}`;
+    }
     // read by the dialog of the task
     Object.assign(card.querySelector('.bi-pencil-fill').dataset, { id, calendarId });
     card.querySelector('.bi-trash3-fill').addEventListener('click', onRemove);
     return card;
 };
 
-const addChild = (parent, card) => {
-    const unfold = parent.querySelector('.bi-plus-square-fill');
-    parent.querySelector('.card-children').append(card);
-    unfold.hidden = false;
-    unfold.dataset.bsTarget = `#${parent.id} .card-children`;
+/* same state as the one Bootstrap gives when the user clicks */
+const setUnfolded = (panel, button, isUnfolded) => {
+    panel.classList.toggle('show', isUnfolded);
+    button.ariaExpanded = String(isUnfolded);
 };
 
-/**
- * Puts the subtasks in the card of their parent, and the other tasks where
- * addToColumn(card, todo) does. entries: Map of card id -> { item, todo, card }.
- */
-export const placeCards = (entries, addToColumn) => {
-    // normally in the same calendar
-    const findParent = ({ item, todo }) => {
-        const id = getParent(todo);
-        if (!id) return null;
-        return entries.get(cardId(item.calendarId, id))
-            ?? Array.from(entries.values()).find(entry => entry.item.id === id) ?? null;
-    };
+export const unfoldDescription = (card, isUnfolded) =>
+    setUnfolded(getDescription(card), card.querySelector('.card-title'), isUnfolded);
 
-    const placed = new Set();
-    const place = (entry) => {
-        placed.add(entry);
-        addToColumn(entry.card, entry.todo);
-    };
+const getSubtasks = (card) => [card.querySelector('.card-children'), card.querySelector('.bi-plus-square-fill')];
 
-    let waiting = [];
-    for (const entry of entries.values()) {
-        const parent = findParent(entry);
-        if (parent) waiting.push({ entry, parent });
-        else place(entry);
-    }
-    while (waiting.length > 0) {
-        const { length } = waiting;
-        waiting = waiting.filter(({ entry, parent }) => {
-            if (!placed.has(parent)) return true; // its parent may come later
-            placed.add(entry);
-            addChild(parent.card, entry.card);
-            return false;
-        });
-        // only tasks which are their own ancestors are left: start with any of them
-        if (waiting.length === length) place(waiting.shift().entry);
-    }
+/** Gives a card what the user had unfolded in the one it replaces. */
+export const copyFolding = (from, to) => {
+    // a new description is shown like the other ones
+    if (getDescription(from).id) unfoldDescription(to, getDescription(from).classList.contains('show'));
+    setUnfolded(...getSubtasks(to), getSubtasks(from)[0].classList.contains('show'));
+};
+
+/** Changes the cards of an element. Those already in their place are not touched. */
+export const setCards = (container, cards) => {
+    const wanted = new Set(cards);
+    Array.from(container.children).forEach(card => { if (!wanted.has(card)) card.remove(); });
+    cards.forEach((card, index) => {
+        const current = container.children[index] ?? null;
+        if (current !== card) container.insertBefore(card, current);
+    });
+};
+
+/** Puts subtasks in the card of their parent. */
+export const setSubtasks = (card, cards) => {
+    const [container, button] = getSubtasks(card);
+    setCards(container, cards);
+    button.hidden = cards.length === 0;
+    button.dataset.bsTarget = `#${card.id} > .card-children`;
 };
