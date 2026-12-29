@@ -9,10 +9,12 @@
 import './i18n.js';
 
 import * as JCAL from './jcal.js';
+import { enableTouchDrag } from './touchdrag.js';
+/* provided by each application, see docs/ARCHITECTURE.md */
+import { calendars, items, i18n, storage, notifyError, setupPage } from '../platform/platform.js';
 import {marked} from '../vendor/marked.esm.js';
 
-let mc = (globalThis.messenger !== undefined) ?
-    messenger.calendar:(await import('./calendar_front.js'));
+const mc = { calendars, items };
 
 let filter = {};
 let sort = null;
@@ -22,24 +24,19 @@ const categories = new Set();
 
 
 /* HELPER FUNCTIONS */
-let setStorage = async (key, value) => {
-    if( globalThis.browser !== undefined) {
-        let obj = {};
-        obj[key] = value;
-        await browser.storage.local.set(obj);
-    } else {
-        localStorage.setItem(key, JSON.stringify(value));
-    }
+const setStorage = storage.set;
+const getStorage = storage.get;
+
+/* value of an iCalendar date for a datetime-local field, in device time */
+const toLocalInput = (value) => {
+    if (!value) return '';
+    if (!value.includes('T')) return `${value}T00:00`;
+    if (!value.endsWith('Z')) return value.slice(0, 16);
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
-let getStorage = async (key) => {
-    if (globalThis.browser !== undefined) {
-        let obj = await browser.storage.local.get(key);
-        return obj[key];
-    } else {
-        return JSON.parse(localStorage.getItem(key));
-    }
-};
+const toArray = (value) => Array.isArray(value) ? value : (value ? [value] : []);
 
 /* CONVERSION OF AN ITEM AS A TODO COMPONENT */
 
@@ -61,28 +58,33 @@ let dragover = (event) => {
     event.dataTransfer.dropEffect = "move";
 }
 
-let drop = async (event) => {
-    event.preventDefault();
-    //console.log('dropped',event);
-    let target = event.target;
-    if (event.target.nodeName === "DIV") {
-        target = event.target.querySelector('.kanban-list');
-    } 
-
-    if (target.classList.contains('kanban-list')) {
-        let data = JSON.parse(event.dataTransfer.getData("text/plain"));
-        /* necessary as an instant feedback for the user */
-        target.appendChild(document.getElementById(data.id));
-        let cmp = await mc.items.get(data.calendarId, data.id, { returnFormat: "jcal" });
+/* puts a card in a column, then saves the matching status */
+let moveTask = async ({ id, calendarId }, list) => {
+    /* necessary as an instant feedback for the user */
+    list.appendChild(document.getElementById(id));
+    try {
+        let cmp = await mc.items.get(calendarId, id, { returnFormat: "jcal" });
         let jtodo = asTodo(cmp);
-        jtodo.status = target.id;
+        jtodo.status = list.id;
         if (jtodo.status === "COMPLETED") { 
             jtodo.percentComplete = 100; 
         } else { 
             jtodo.percentComplete = 0; 
             jtodo.completed=undefined;
         }
-        await mc.items.update(data.calendarId, data.id, { format: "jcal", item: jtodo.data });
+        await mc.items.update(calendarId, id, { format: "jcal", item: jtodo.data });
+    } catch (error) {
+        notifyError(error);
+        await refreshBoard();
+    }
+};
+
+let drop = async (event) => {
+    event.preventDefault();
+    let list = event.currentTarget.querySelector('.kanban-list');
+    let data = event.dataTransfer.getData("text/plain");
+    if (list && data) {
+        await moveTask(JSON.parse(data), list);
     }
 };
 
@@ -92,6 +94,8 @@ for (let i=0; i <kanbanLists.length; i++) {
     kanbanLists[i].parentElement.addEventListener("drop",drop);
     kanbanLists[i].parentElement.addEventListener("dragover", dragover);
 }
+
+enableTouchDrag(document.querySelector('.kanban-board'), moveTask);
 
 
 /* Compact mode setup */
@@ -127,7 +131,7 @@ const saveTask = async (evt) => {
     if (!form.checkValidity()) {
         evt.preventDefault();
         evt.stopPropagation();
-        alert(browser.i18n.getMessage('alertTask'));
+        alert(i18n.getMessage('alertTask'));
         return;
     }
 
@@ -154,10 +158,10 @@ const saveTask = async (evt) => {
         item.summary = title;
     if (description !== item.description)
         item.description = description;
-    if (dueDate && dueDate !== null && dueDate !== item.due) {
+    if (dueDate && dueDate !== null && dueDate !== toLocalInput(item.due)) {
         item.due = (new Date(dueDate)).toISOString(); 
     }
-    if (startDate && startDate !== null && startDate !== item.dtstart) {
+    if (startDate && startDate !== null && startDate !== toLocalInput(item.dtstart)) {
         item.dtstart = (new Date(startDate)).toISOString();
     }
 
@@ -196,7 +200,7 @@ const saveTask = async (evt) => {
         await mc.items.update(calendarId, id, {format: 'jcal', item: item.data});
 
         if (calendarId !== newCalendarId) {
-            await mc.items.move(calendarId, newCalendarId, id);
+            await mc.items.move(calendarId, id, newCalendarId);
         }
     } else {
         item.type="task";
@@ -231,13 +235,13 @@ if (taskModal) {
             document.getElementById('taskModalLabel').textContent = item.summary;
         } else {
             document.getElementById('taskModalColor').style.color = "black";
-            document.getElementById('taskModalLabel').textContent = browser.i18n.getMessage("newTaskButton"); 
+            document.getElementById('taskModalLabel').textContent = i18n.getMessage("newTaskButton"); 
         }
         document.getElementById('taskTitle').value = item.summary;
         document.getElementById('taskDescription').value = item.description;
         document.getElementById('taskPriority').value = item.priority;
-        document.getElementById('taskDueDate').value = item.due?item.due:'';
-        document.getElementById('taskStartDate').value = item.dtstart?item.dtstart:'';
+        document.getElementById('taskDueDate').value = toLocalInput(item.due);
+        document.getElementById('taskStartDate').value = toLocalInput(item.dtstart);
         document.getElementById('taskPercentComplete').value = item.percentComplete;
         document.getElementById('taskStatus').value = item.status;
 
@@ -291,7 +295,7 @@ if (taskModal) {
             // put here all that is necessary for populating parent tasks
             let items = await mc.items.query({type: 'task', returnFormat: 'jcal', calendarId: calendarId});
             let defaultOption = document.createElement('option');
-            defaultOption.text = browser.i18n.getMessage("noParentTask");
+            defaultOption.text = i18n.getMessage("noParentTask");
             defaultOption.selected = !item.relatedTo && !item.xIcanbanParent;
             defaultOption.value = '';
             document.getElementById('taskParent').add(defaultOption);
@@ -332,7 +336,7 @@ let populateCategories = () => {
     let label = document.createElement('label');
     label.classList.add('form-check-label');
     label.htmlFor = 'categorie-_blank_';
-    label.textContent = browser.i18n.getMessage('withoutAny');
+    label.textContent = i18n.getMessage('withoutAny');
     input.checked = filter.categories?.includes("");
 
 
@@ -416,7 +420,7 @@ if (filterModal) {
 
         if (filter.priority !== undefined) {
             allPriorities.checked = false;
-            document,querySelector(`#priorityList input[value=${filter.priority}]`).checked = true;
+            document.querySelector(`#priorityList input[value="${filter.priority}"]`).checked = true;
         }
 
         if (capability.tasksSupported) {
@@ -596,6 +600,8 @@ let setupColumns = async () => {
 };
 
 let populateBoard = async () => {
+    // filled again below, before filtering: every category has to remain available
+    categories.clear();
     let items = (await mc.items.query(Object.assign({ type: "task", returnFormat: "jcal"}, filter))).filter(item => {
         if (filter.priority !== undefined && asTodo(item).priority !== filter.priority) {
             return false;
@@ -614,21 +620,16 @@ let populateBoard = async () => {
             if (todoCategories === null && filter.categories.includes(""))
                 return true; 
             
-            let catTasks = new Set(todoCategories);
-            if (catTasks.intersection(new Set(filter.categories)).size === 0) {
+            if (!toArray(todoCategories).some(cat => filter.categories.includes(cat))) {
                 return false;
             }
         }
 
-        if (!globalThis.browser && filter.calendarId !== undefined && !filter.calendarId.includes(item.calendarId)) {
-            return false;
-        }
         return true;
     });
     if (sort) {
         items.sort(sort);
     }
-    categories.clear();
     
     let counts = await setupColumns();
 
@@ -641,6 +642,7 @@ let populateBoard = async () => {
             const template = document.getElementById('cardTemplate');
             const card = template.content.cloneNode(true).children[0];
             card.id = element.id;
+            card.dataset.calendarId = element.calendarId;
             card.addEventListener("dragstart", (event) => {
                 event.dataTransfer.setData("text/plain", JSON.stringify({id : element.id, calendarId: element.calendarId}));
                 event.dataTransfer.dropEffect = "move";
@@ -738,7 +740,7 @@ let populateBoard = async () => {
             cardActionDelete.dataset.id = element.id;
             cardActionDelete.dataset.calendarId = element.calendarId;
             cardActionDelete.addEventListener('click', async (event) => {
-                confirm(browser.i18n.getMessage("confirmDeletionMessage")) &&
+                confirm(i18n.getMessage("confirmDeletionMessage")) &&
                     await mc.items.remove(event.target.dataset.calendarId, event.target.dataset.id);
             });
 
@@ -794,12 +796,22 @@ let populateBoard = async () => {
 };
 
 let inRefresh = false;
+let refreshAgain = false;
 
 let refreshBoard = async () => {
-    if (!inRefresh) {
-        inRefresh = true;
-        clearBoard();
-        await populateBoard();
+    // a change occurring during a refresh may not be part of it
+    refreshAgain = true;
+    if (inRefresh) return;
+    inRefresh = true;
+    try {
+        while (refreshAgain) {
+            refreshAgain = false;
+            clearBoard();
+            await populateBoard();
+        }
+    } catch (error) {
+        notifyError(error);
+    } finally {
         inRefresh = false;
     }
 };
@@ -824,25 +836,12 @@ if (compactModeSwitch) {
     compactModeSwitch.checked = compact.mode;
 }
 
-await populateBoard();
+await setupPage?.();
 
-/*    toggleAllCollapse(compact.mode);
-}*/
-
-if (globalThis.messenger !== undefined) {
-    mc.items.onCreated.addListener(refreshBoard);
-    mc.items.onUpdated.addListener(refreshBoard);
-    mc.items.onRemoved.addListener(refreshBoard);
-
-    mc.calendars.onCreated.addListener(refreshBoard);
-    mc.calendars.onUpdated.addListener(refreshBoard);
-    mc.calendars.onRemoved.addListener(refreshBoard);
-} else {
-    mc.items.addEventListener("created",refreshBoard);
-    mc.items.addEventListener("updated",refreshBoard);
-    mc.items.addEventListener("removed",refreshBoard);
-
-    mc.calendars.addEventListener("created",refreshBoard);
-    mc.calendars.addEventListener("updated",refreshBoard);
-    mc.calendars.addEventListener("removed",refreshBoard);
+for (const source of [mc.items, mc.calendars]) {
+    source.onCreated.addListener(refreshBoard);
+    source.onUpdated.addListener(refreshBoard);
+    source.onRemoved.addListener(refreshBoard);
 }
+
+await refreshBoard();

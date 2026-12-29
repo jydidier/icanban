@@ -1,0 +1,11 @@
+{
+  "name": "@icanban/core",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Kanban board pages and jCal model shared by every iCanban application",
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": {
+    "./jcal.js": "./scripts/jcal.js"
+  }
+}

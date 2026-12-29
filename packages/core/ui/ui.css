@@ -30,3 +30,66 @@ body {
     content: " * ";
     color: darkred;
 }
+
+
+.d-contents {
+    display: contents;
+}
+
+/* drag and drop with a finger */
+
+.kanban-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1080;
+    margin: 0;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+.kanban-dragged {
+    opacity: 0.3;
+}
+
+.kanban-drop-target {
+    background-color: var(--bs-secondary-bg);
+}
+
+@media (pointer: coarse) {
+    .kanban-item {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .card-footer > a {
+        font-size: 1.4rem;
+        padding: 0 0.4rem;
+    }
+}
+
+/* narrow screens: one column at a time, swipe to reach the others */
+
+@media (max-width: 767.98px) {
+    nav.navbar > .container-fluid {
+        justify-content: flex-start;
+        gap: 0.4rem;
+    }
+
+    .row.kanban-board {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+    }
+
+    .kanban-board > .col {
+        flex: 0 0 88%;
+        scroll-snap-align: center;
+    }
+
+    /* snapping would fight against the automatic scrolling */
+    .row.kanban-board.kanban-dragging {
+        scroll-snap-type: none;
+    }
+}

@@ -3,6 +3,7 @@
     <head>
         <title data-i18n="boardTitle"></title>
         <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
         <link rel="stylesheet" type="text/css" href="ui.css"/>
         <link rel="stylesheet" type="text/css" href="../vendor/bootstrap.min.css"/>
         <link rel="stylesheet" type="text/css" href="../vendor/bootstrap-icons.min.css"/>
@@ -21,11 +22,13 @@
                         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#taskModal" data-i18n="newTaskButton"><i class="bi-calendar-plus-fill"></i></button>
                         <button class="btn btn-outline-secondary" data-i18n="refreshButton" id="refreshButton"><i class="bi-arrow-clockwise"></i></button>
                         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#helpModal" data-i18n="helpButton"><i class="bi-question-circle-fill"></i></button>
+                        <!-- filled by the platform, if needed -->
+                        <div id="platformActions" class="d-contents"></div>
                     </div>
                 </nav>
             </div>
 
-            <div class="row h-100" >
+            <div class="row h-100 kanban-board">
                 <div class="col border-start">
                     <h5>
                         <span class="bi-hourglass-top"></span>
