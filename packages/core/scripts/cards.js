@@ -39,7 +39,7 @@ const getDescription = (card) => card.querySelector('.card-text');
 
 const showDescription = (card, todo, color) => {
     const icon = card.querySelector('.card-icon');
-    if (!todo.description) {
+    if (!todo.description?.trim()) {
         icon.classList.add('bi-circle-fill');
         icon.style.color = color;
         return;
