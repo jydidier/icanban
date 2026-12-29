@@ -42,18 +42,27 @@ const copyLibraries = async (destination, libraries) => {
     await writeFile(`${destination}/VENDOR.md`, sources.join('\n') + '\n');
 };
 
-/** Starts an application folder with the pages common to all of them; libraries: those it adds. */
-export const assembleCore = async (destination, libraries = {}) => {
+/**
+ * Starts an application folder with the pages common to all of them.
+ * libraries: those the application adds, like LIBRARIES; licenses: files it adds itself.
+ */
+export const assembleCore = async (destination, { libraries = {}, licenses = [] } = {}) => {
     await rm(destination, { recursive: true, force: true });
     await mkdir(destination, { recursive: true });
     for (const folder of ['_locales', 'images', 'scripts', 'ui']) {
         await cp(`${root}/packages/core/${folder}`, `${destination}/${folder}`, { recursive: true });
     }
     await copyLibraries(destination, { ...LIBRARIES, ...libraries });
-    for (const file of ['LICENSE', 'THIRD-PARTY-LICENSES.md', 'NOTICE.md']) {
+    const common = ['LICENSE', 'NOTICE.md', 'THIRD-PARTY-LICENSES.md'];
+    for (const file of common) {
         await cp(`${root}/${file}`, `${destination}/${file}`);
     }
+    // read by scripts/licenses.js
+    await writeJson(`${destination}/licenses.json`, [...common, ...licenses]);
 };
+
+/** Version of both applications, only written in the package.json of the root. */
+export const getVersion = async () => (await readJson(`${root}/package.json`)).version;
 
 export const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 export const writeJson = (path, value) => writeFile(path, JSON.stringify(value, null, 4) + '\n');

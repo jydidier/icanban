@@ -1,6 +1,6 @@
 {
   "name": "icanban",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "iCalendar tasks (VTODO) as a Kanban board, for Thunderbird and Android",
   "author": "Jean-Yves Didier",

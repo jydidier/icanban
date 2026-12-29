@@ -12,7 +12,7 @@ import { assembleCore, readJson, root, writeJson } from './lib.js';
 const source = `${root}/apps/android`;
 const destination = `${root}/dist/android`;
 
-await assembleCore(destination);
+await assembleCore(destination, { licenses: await readdir(`${source}/licenses`) });
 await cp(`${source}/pages`, destination, { recursive: true });
 await cp(`${source}/licenses`, destination, { recursive: true });
 

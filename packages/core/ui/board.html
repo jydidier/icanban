@@ -293,8 +293,22 @@
                         <p data-i18n="help4"></p>
                     </div>
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#licensesModal" data-i18n="licensesButton"></button>
                         <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-i18n="closeButton"></button>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Licenses distributed with the application -->
+        <div class="modal fade modal-lg" id="licensesModal" tabindex="-1" aria-labelledby="licensesModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="licensesModalLabel" data-i18n="licensesButton"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" id="licenseList"></div>
                 </div>
             </div>
         </div>

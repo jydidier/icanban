@@ -274,5 +274,9 @@
     "confirmSeries": {
         "message": "Cette tâche est récurrente : l'achever met fin à toute la série. Continuer ?",
         "description": "Question before completing a recurring task"
+    },
+    "licensesButton": {
+        "message": "Licences",
+        "description": "Button showing the licenses, and title of their dialog"
     }
 }

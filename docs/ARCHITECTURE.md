@@ -29,6 +29,18 @@ provides, with these exports:
 
 Beware of the order of the arguments: `items.move(fromCalendarId, id, toCalendarId)`.
 
+## Scripts of the board
+
+| Script | Role |
+| --- | --- |
+| `kanban.js` | entry point: state of the board, columns, drag and drop, refresh |
+| `cards.js` | cards, and place of the subtasks |
+| `taskdialog.js`, `filterdialog.js`, `sortdialog.js`, `columnsettings.js`, `licenses.js` | dialogs |
+| `taskedit.js`, `filter.js`, `sort.js`, `columns.js`, `dates.js` | rules, without any access to the page: tested in `packages/core/test` |
+
+`kanban.js` owns the state. The dialogs read it through functions, and give the
+choices of the user back through others (`onApply`, `onSave`).
+
 ## Security
 
 Tasks may come from shared calendars: their content is never trusted.

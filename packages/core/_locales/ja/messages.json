@@ -274,5 +274,9 @@
     "confirmSeries": {
         "message": "これは繰り返しタスクです。完了にすると、すべての繰り返しが終了します。続けますか？",
         "description": "Question before completing a recurring task"
+    },
+    "licensesButton": {
+        "message": "ライセンス",
+        "description": "Button showing the licenses, and title of their dialog"
     }
 }

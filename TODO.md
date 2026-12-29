@@ -137,29 +137,23 @@ Nothing was tried on an Android device.
 
 ## 5. Maintenance
 
-- [ ] **`kanban.js` (900 lines) does everything**, and reads its state from the
+- [x] **`kanban.js` (900 lines) did everything**, and read its state from the
   page. Split cards, task dialog, filter and sort. Moving the
   sort and filter rules out of the page also makes them testable.
-- [ ] **Remove the unused experiments.** `calendar_provider` (861 lines),
-  `calendarItemAction` and `calendarItemDetails` are loaded at startup, use the
-  internals of Thunderbird and may break with any version. iCanban only uses
-  `calendars` and `items`. Beware: `calendar_provider` also registers the
-  `resource://` address of the shared module, which has to be moved first.
-- [ ] Remove unneeded permissions from the manifest: `theme` and
-  `menus.overrideContext` now; `cookies` and `contextualIdentities` once
-  the users of 1.3.0 have updated: `background.js` needs them to remove the
+- [x] Remove unneeded permissions from the manifest: `theme` and
+  `menus.overrideContext`.
+- [ ] Remove the `cookies` and `contextualIdentities` permissions once the users
+  of 1.3.0 have updated: `background.js` needs them to remove the
   containers left by that version.
 - [x] **`THIRD-PARTY-LICENSES.md` was incomplete.** Keep it up to date when a
   dependency is added, and replace `apps/android/licenses/NODEJS-LICENSE.txt` with
   the one of the new version when the Capawesome plugin changes its Node.js.
-- [ ] **`scripts/i18n.js` comes from a repository without any license.** Ask its
-  author for one, or write these few lines again.
-- [ ] The licenses are included in the APK, but no page displays them.
-- [ ] The version is repeated in `package.json`, `manifest.json` and
-  `build.gradle`. Raise it for the columns, and derive it from a single place.
-- [ ] `FileProvider` is declared with the whole external storage and is not used:
-  remove it from `AndroidManifest.xml`.
-- [ ] Remove the `console.log` calls which write the content of tasks
+- [x] The licenses were included in the APK, but no page displayed them. They are
+  now in the help dialog of both applications.
+- [x] The version was repeated in `package.json`, `manifest.json` and
+  `build.gradle`. It is now 1.4.0, only written in the `package.json` of the root.
+- [x] `FileProvider` was declared with the whole external storage and was not used.
+- [x] Remove the `console.log` calls which write the content of tasks
   (`kanban.js:827`, `:840`, `:848`).
 
 ## 6. Performance and comfort
@@ -187,6 +181,5 @@ Nothing was tried on an Android device.
 
 ## Suggested order
 
-1. The license of `i18n.js`, before publishing.
-2. A trial on a phone, starting with the system bars.
-3. Browser tests and continuous integration, before splitting `kanban.js`.
+1. A trial on a phone, starting with the system bars.
+2. Browser tests and continuous integration.

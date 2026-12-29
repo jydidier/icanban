@@ -8,17 +8,20 @@
 import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
-import { assembleCore, readJson, root } from './lib.js';
+import { assembleCore, getVersion, readJson, root, writeJson } from './lib.js';
 
 const source = `${root}/apps/thunderbird`;
 const destination = `${root}/dist/thunderbird`;
 
-await assembleCore(destination, { 'ical.js': { 'dist/ical.min.js': 'ical.min.js' } });
+await assembleCore(destination, { libraries: { 'ical.js': { 'dist/ical.min.js': 'ical.min.js' } } });
 for (const entry of ['manifest.json', 'experiments', 'platform', 'scripts']) {
     await cp(`${source}/${entry}`, `${destination}/${entry}`, { recursive: true });
 }
 
-const { version } = await readJson(`${destination}/manifest.json`);
+const version = await getVersion();
+const manifest = await readJson(`${destination}/manifest.json`);
+await writeJson(`${destination}/manifest.json`, { ...manifest, version });
+
 const files = {};
 for (const entry of (await readdir(destination, { recursive: true, withFileTypes: true }))) {
     if (!entry.isFile()) continue;

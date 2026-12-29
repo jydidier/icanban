@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// Version of both applications, only written in the package.json of the repository:
+// 1.4.0 gives the code 10400, so each part has to stay below 100.
+def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../../package.json')).version
+def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -20,8 +25,8 @@ android {
     defaultConfig {
         applicationId "io.github.jydidier.icanban"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode major * 10000 + minor * 100 + patch
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

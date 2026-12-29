@@ -274,5 +274,9 @@
     "confirmSeries": {
         "message": "Это повторяющаяся задача: её завершение закончит всю серию. Продолжить?",
         "description": "Question before completing a recurring task"
+    },
+    "licensesButton": {
+        "message": "Лицензии",
+        "description": "Button showing the licenses, and title of their dialog"
     }
 }

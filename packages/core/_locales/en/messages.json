@@ -274,5 +274,9 @@
     "confirmSeries": {
         "message": "This is a recurring task: completing it ends the whole series. Continue?",
         "description": "Question before completing a recurring task"
+    },
+    "licensesButton": {
+        "message": "Licenses",
+        "description": "Button showing the licenses, and title of their dialog"
     }
 }

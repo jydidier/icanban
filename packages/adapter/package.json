@@ -1,6 +1,5 @@
 {
   "name": "@icanban/adapter",
-  "version": "1.3.0",
   "private": true,
   "description": "Provides the calendar API of icanban-thunderbird on top of CalDAV",
   "license": "MPL-2.0",
@@ -10,7 +9,7 @@
     "./node": "./src/node/index.js"
   },
   "dependencies": {
-    "@icanban/core": "^1.3.0",
+    "@icanban/core": "*",
     "ical.js": "^2.2.1",
     "tsdav": "^2.5.3"
   }

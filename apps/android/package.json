@@ -1,6 +1,5 @@
 {
   "name": "icanban-android",
-  "version": "0.1.0",
   "private": true,
   "license": "MPL-2.0",
   "type": "module",
@@ -15,8 +14,8 @@
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
     "@capawesome/capacitor-nodejs": "^0.4.0",
-    "@icanban/adapter": "^1.3.0",
-    "@icanban/core": "^1.3.0"
+    "@icanban/adapter": "*",
+    "@icanban/core": "*"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1"

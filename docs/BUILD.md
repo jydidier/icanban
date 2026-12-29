@@ -5,8 +5,8 @@ Run `npm install` once at the root. Node.js 24 or later is required.
 ## Thunderbird
 
 `npm run build:thunderbird` produces `dist/thunderbird` and
-`dist/icanban-thunderbird-<version>.xpi`; the version is the one of
-`apps/thunderbird/manifest.json`.
+`dist/icanban-thunderbird-<version>.xpi`; the version is the one of the
+`package.json` at the root, common to both applications.
 
 To try the working copy:
 
@@ -85,15 +85,15 @@ When calling Gradle directly, `-PicanbanKeystore=<path>` does the same.
 
 For each release:
 
-1. Increase `versionCode` and set `versionName` in
-   `apps/android/android/app/build.gradle`.
+1. Raise the version in the `package.json` at the root, then run `npm install`.
+   Android derives its `versionCode` from it: 1.4.0 gives 10400.
 2. Run `npm run release:android`. The files named `-release.apk` in
    `apps/android/android/app/build/outputs/apk/release/` are signed; the name
    ends with `-release-unsigned.apk` when the key was not found.
 3. Publish them:
 
 ```
-gh release create android-v0.1.0 --title "icanban-android 0.1.0" \
+gh release create android-v1.4.0 --title "icanban-android 1.4.0" \
     apps/android/android/app/build/outputs/apk/release/*-release.apk
 ```
 
