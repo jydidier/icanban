@@ -22,6 +22,25 @@ body {
     margin: 3px;
 }
 
+/* the board scrolls by itself, below the toolbar */
+.row.kanban-board {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(14rem, 1fr);
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.kanban-board > .col {
+    min-width: 0;
+}
+
+.column-row .form-label {
+    display: block;
+    margin-bottom: 0.4rem;
+}
+
 .card-children {
     margin-left: 2em;
 }
@@ -78,13 +97,11 @@ body {
     }
 
     .row.kanban-board {
-        flex-wrap: nowrap;
-        overflow-x: auto;
+        grid-auto-columns: 88%;
         scroll-snap-type: x mandatory;
     }
 
     .kanban-board > .col {
-        flex: 0 0 88%;
         scroll-snap-align: center;
     }
 

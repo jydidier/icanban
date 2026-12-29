@@ -9,7 +9,7 @@
         <link rel="stylesheet" type="text/css" href="../vendor/bootstrap-icons.min.css"/>
     </head>
     <body style="font-size: 80%;">
-        <div class="container h-100">
+        <div class="container h-100 d-flex flex-column">
             <div class="row">
                 <nav class="navbar navbar-expand-lg">
                     <div class="container-fluid">
@@ -19,6 +19,7 @@
                         </div>
                         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filterModal" data-i18n="filterButton"><i class="bi-filter"></i></button>
                         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#sortModal" data-i18n="sortButton"><i class="bi-sort-alpha-down"></i></button>
+                        <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#columnsModal" data-i18n="columnsButton"><i class="bi-layout-three-columns"></i></button>
                         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#taskModal" data-i18n="newTaskButton"><i class="bi-calendar-plus-fill"></i></button>
                         <button class="btn btn-outline-secondary" data-i18n="refreshButton" id="refreshButton"><i class="bi-arrow-clockwise"></i></button>
                         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#helpModal" data-i18n="helpButton"><i class="bi-question-circle-fill"></i></button>
@@ -28,30 +29,8 @@
                 </nav>
             </div>
 
-            <div class="row h-100 kanban-board">
-                <div class="col border-start">
-                    <h5>
-                        <span class="bi-hourglass-top"></span>
-                        <b data-i18n="needsActionStatus"></b>
-                        <span class="badge bg-primary" id="needs-action-count"></span>
-                    </h5>
-                    <div class="kanban-list" id="NEEDS-ACTION"></div>    
-                </div>
-                <div class="col border-start">
-                    <h5><span class="bi-hourglass-split"></span>
-                         <b data-i18n="inProcessStatus"></b>
-                        <span class="badge bg-primary" id="in-process-count"></span>
-                    </h5>
-                    <div class="kanban-list" id="IN-PROCESS"></div>
-                </div>
-                <div class="col border-start">
-                    <h5><span class="bi-hourglass-bottom"></span>
-                         <b data-i18n="completedStatus"></b>
-                        <span class="badge bg-primary" id="completed-count"></span>
-                    </h5>
-                    <div class="kanban-list" id="COMPLETED"></div>
-                </div>
-            </div>
+            <!-- filled with the configured columns -->
+            <div class="row kanban-board"></div>
         </div>
 
         <!-- Modal for creating and editing tasks -->
@@ -109,11 +88,7 @@
                                 </div>
                                 <div class="col-md">
                                     <label for="taskStatus" class="form-label" data-i18n="statusField"></label>
-                                    <select class="form-select" id="taskStatus" name="status" required>
-                                        <option data-icon="bi-hourglass-top" value="NEEDS-ACTION" data-i18n="needsActionStatus"></option>
-                                        <option data-icon="bi-hourglass-split" value="IN-PROCESS" data-i18n="inProcessStatus"></option>
-                                        <option data-icon="bi-hourglass-bottom" value="COMPLETED" data-i18n="completedStatus"></option>
-                                    </select>
+                                    <select class="form-select" id="taskStatus" name="status" required></select>
                                 </div>
                             </div>
 
@@ -267,6 +242,38 @@
             </div>
         </div>
 
+        <!-- Modal for the columns -->
+        <div class="modal fade" id="columnsModal" tabindex="-1" aria-labelledby="columnsModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <form class="modal-content" id="columnsForm" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="columnsModalLabel" data-i18n="columnsHeader"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="needsActionName" class="form-label" id="needsActionNameLabel"></label>
+                            <input type="text" class="form-control" id="needsActionName"/>
+                        </div>
+                        <div class="mb-3">
+                            <div class="mb-2" id="inProcessLabel"></div>
+                            <div id="inProcessColumns"></div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="addColumn" data-i18n="addColumnButton"><i class="bi-plus-lg"></i></button>
+                            <div class="form-text" data-i18n="columnsHint"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="completedName" class="form-label" id="completedNameLabel"></label>
+                            <input type="text" class="form-control" id="completedName"/>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="closeButton"></button>
+                        <button type="submit" class="btn btn-primary" data-i18n="saveButton"></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Modal for help -->
         <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
@@ -279,6 +286,7 @@
                         <p data-i18n="help1"></p>
                         <p data-i18n="help2"></p>
                         <p data-i18n="help3"></p>
+                        <p data-i18n="help4"></p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-i18n="closeButton"></button>
@@ -310,27 +318,38 @@
             </div>
         </template>
 
-        <!-- Column templates-->
-        <!-- status column template -->
-        <template>
+        <!-- Column template -->
+        <template id="columnTemplate">
             <div class="col border-start">
                 <h5>
-                    <span class="bi-hourglass-top"></span>
-                    <b data-i18n="needsActionStatus"></b>
-                    <span class="badge bg-primary" id="needs-action-count"></span>
+                    <span class="column-icon"></span>
+                    <b class="column-name"></b>
+                    <span class="badge bg-primary column-count"></span>
                 </h5>
-                <div class="kanban-list" id="NEEDS-ACTION"></div>    
+                <div class="kanban-list"></div>
             </div>
         </template>
 
-        <!-- category column template -->
-        <template>
-            <div class="col border-start">
-                <h5>
-                    <b></b>
-                    <span class="badge bg-primary"></span>
-                </h5>
-                <div class="kanban-list"></div>    
+        <!-- IN-PROCESS column in the settings -->
+        <template id="columnRowTemplate">
+            <div class="column-row border rounded p-2 mb-2">
+                <div class="row g-2">
+                    <div class="col-sm">
+                        <label class="form-label"><span data-i18n="columnNameField"></span>
+                            <input type="text" class="form-control column-name-input"/>
+                        </label>
+                    </div>
+                    <div class="col-sm">
+                        <label class="form-label"><span data-i18n="columnCategoryField"></span>
+                            <input type="text" class="form-control column-category-input"/>
+                        </label>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary bi-arrow-up" data-action="up" data-i18n="moveUpButton|title"></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary bi-arrow-down" data-action="down" data-i18n="moveDownButton|title"></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger bi-trash3-fill" data-action="remove" data-i18n="removeColumnButton|title"></button>
+                </div>
             </div>
         </template>
 

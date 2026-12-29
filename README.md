@@ -13,6 +13,21 @@ holds the two applications and what they share:
 It replaces the `icanban-thunderbird` and `icanban-express` repositories, whose
 histories are part of this one.
 
+## Columns
+
+The *Columns* button renames the columns of the board, and splits "In process"
+into several ones, told apart by a category. For a development process:
+
+| Column | Status | Category |
+| --- | --- | --- |
+| Backlog | `NEEDS-ACTION` | |
+| Doing | `IN-PROCESS` | Doing |
+| Review | `IN-PROCESS` | Review |
+| Done | `COMPLETED` | |
+
+The columns are configured on each device. Use the same categories everywhere to
+get the same board.
+
 ## Quick start
 
 Node.js 24 or later is required.

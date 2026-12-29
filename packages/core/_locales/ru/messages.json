@@ -206,6 +206,57 @@
     "help3" : {
         "message" : "Вы можете фильтровать задачи по календарю и приоритету. Вы можете сортировать задачи по дате выполнения, приоритету и проценту завершения.",
         "description" : "Третий параграф модального окна справки"
+    },
+    "columnsButton": {
+        "message": " Колонки",
+        "description": "Name of the button opening the column settings"
+    },
+    "columnsHeader": {
+        "message": "Колонки доски",
+        "description": "Header of the column settings dialog"
+    },
+    "columnNameField": {
+        "message": "Название",
+        "description": "Name of a column"
+    },
+    "columnCategoryField": {
+        "message": "Категория",
+        "description": "Category matching a column"
+    },
+    "addColumnButton": {
+        "message": " Добавить колонку",
+        "description": "Button adding a column"
+    },
+    "removeColumnButton": {
+        "message": "Удалить эту колонку",
+        "description": "Button removing a column"
+    },
+    "moveUpButton": {
+        "message": "Переместить вверх",
+        "description": "Button moving a column up"
+    },
+    "moveDownButton": {
+        "message": "Переместить вниз",
+        "description": "Button moving a column down"
+    },
+    "columnsHint": {
+        "message": "Каждая колонка содержит задачи в процессе с её категорией. Первая содержит также задачи без этих категорий.",
+        "description": "Explanation of the column settings"
+    },
+    "columnCategoryRequired": {
+        "message": "Только первая колонка может быть без категории.",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryDuplicate": {
+        "message": "Эта категория уже используется другой колонкой.",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryComma": {
+        "message": "Категория не может содержать запятую.",
+        "description": "Error in the column settings"
+    },
+    "help4": {
+        "message": "Кнопка \"Колонки\" позволяет переименовать колонки и разделить \"В процессе\" на несколько, например \"В работе\" и \"Проверка\". Каждая из них соответствует категории: при перемещении задачи в колонку она получает эту категорию, а при перемещении в другое место теряет её.",
+        "description": "Fourth paragraph of help modal dialog"
     }
 }
-

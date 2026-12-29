@@ -206,5 +206,57 @@
     "help3" : {
         "message" : "You can filter tasks by calendar and priority. You can sort tasks by due date, priority, and percent complete.",
         "description" : "Third paragraph of help modal dialog"
+    },
+    "columnsButton": {
+        "message": " Columns",
+        "description": "Name of the button opening the column settings"
+    },
+    "columnsHeader": {
+        "message": "Columns of the board",
+        "description": "Header of the column settings dialog"
+    },
+    "columnNameField": {
+        "message": "Name",
+        "description": "Name of a column"
+    },
+    "columnCategoryField": {
+        "message": "Category",
+        "description": "Category matching a column"
+    },
+    "addColumnButton": {
+        "message": " Add a column",
+        "description": "Button adding a column"
+    },
+    "removeColumnButton": {
+        "message": "Remove this column",
+        "description": "Button removing a column"
+    },
+    "moveUpButton": {
+        "message": "Move up",
+        "description": "Button moving a column up"
+    },
+    "moveDownButton": {
+        "message": "Move down",
+        "description": "Button moving a column down"
+    },
+    "columnsHint": {
+        "message": "Each column holds the tasks in process which have its category. The first one also holds those which have none of these categories.",
+        "description": "Explanation of the column settings"
+    },
+    "columnCategoryRequired": {
+        "message": "Only the first column may have no category.",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryDuplicate": {
+        "message": "Another column already uses this category.",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryComma": {
+        "message": "A category cannot contain a comma.",
+        "description": "Error in the column settings"
+    },
+    "help4": {
+        "message": "The \"Columns\" button lets you rename the columns, and split \"In process\" into several ones, such as \"Doing\" and \"Review\". Each of them matches a category: moving a task to a column gives it that category, and moving it elsewhere removes it.",
+        "description": "Fourth paragraph of help modal dialog"
     }
 }

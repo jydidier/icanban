@@ -206,5 +206,57 @@
     "help3": {
         "message": "タスクはカレンダーや優先度でフィルターできます。また、期限日、優先度、完了率でタスクを並べ替えることができます。",
         "description": "ヘルプモーダルダイアログの3番目の段落"
-    }            
+    },
+    "columnsButton": {
+        "message": " 列",
+        "description": "Name of the button opening the column settings"
+    },
+    "columnsHeader": {
+        "message": "ボードの列",
+        "description": "Header of the column settings dialog"
+    },
+    "columnNameField": {
+        "message": "名前",
+        "description": "Name of a column"
+    },
+    "columnCategoryField": {
+        "message": "カテゴリー",
+        "description": "Category matching a column"
+    },
+    "addColumnButton": {
+        "message": " 列を追加",
+        "description": "Button adding a column"
+    },
+    "removeColumnButton": {
+        "message": "この列を削除",
+        "description": "Button removing a column"
+    },
+    "moveUpButton": {
+        "message": "上へ移動",
+        "description": "Button moving a column up"
+    },
+    "moveDownButton": {
+        "message": "下へ移動",
+        "description": "Button moving a column down"
+    },
+    "columnsHint": {
+        "message": "各列には、そのカテゴリーを持つ処理中のタスクが表示されます。最初の列には、これらのカテゴリーを持たないタスクも表示されます。",
+        "description": "Explanation of the column settings"
+    },
+    "columnCategoryRequired": {
+        "message": "カテゴリーを省略できるのは最初の列だけです。",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryDuplicate": {
+        "message": "このカテゴリーは別の列で使われています。",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryComma": {
+        "message": "カテゴリーにコンマは使えません。",
+        "description": "Error in the column settings"
+    },
+    "help4": {
+        "message": "「列」ボタンでは、列の名前を変更したり、「処理中」を「作業中」と「レビュー」のような複数の列に分けたりできます。各列は1つのカテゴリーに対応します。タスクを列に移動するとそのカテゴリーが付き、別の列に移動すると外れます。",
+        "description": "Fourth paragraph of help modal dialog"
+    }
 }

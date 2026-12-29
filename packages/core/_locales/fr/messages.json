@@ -194,5 +194,69 @@
     "help3" : {
         "message" : "Vous pouvez filtrer les tâches par calendrier et par priorité. Vous pouvez trier les tâches par date de fin prévue, par priorité et par pourcentage d'avancement.",
         "description" : "Troisième et dernier paragraphe de la boîte de dialogue d'aide"
+    },
+    "categoriesField" : {
+        "message" : "Catégories",
+        "description" : "Nom du champ des catégories"
+    },
+    "allCategoriesLabel" : {
+        "message" : "Toutes les catégories",
+        "description" : "Libellé de sélection de toutes les catégories"
+    },
+    "withoutAny" : {
+        "message" : "Sans catégorie",
+        "description" : "Libellé de sélection des tâches sans catégorie"
+    },
+    "columnsButton": {
+        "message": " Colonnes",
+        "description": "Name of the button opening the column settings"
+    },
+    "columnsHeader": {
+        "message": "Colonnes du tableau",
+        "description": "Header of the column settings dialog"
+    },
+    "columnNameField": {
+        "message": "Nom",
+        "description": "Name of a column"
+    },
+    "columnCategoryField": {
+        "message": "Catégorie",
+        "description": "Category matching a column"
+    },
+    "addColumnButton": {
+        "message": " Ajouter une colonne",
+        "description": "Button adding a column"
+    },
+    "removeColumnButton": {
+        "message": "Supprimer cette colonne",
+        "description": "Button removing a column"
+    },
+    "moveUpButton": {
+        "message": "Monter",
+        "description": "Button moving a column up"
+    },
+    "moveDownButton": {
+        "message": "Descendre",
+        "description": "Button moving a column down"
+    },
+    "columnsHint": {
+        "message": "Chaque colonne contient les tâches en cours ayant sa catégorie. La première contient aussi celles qui n'ont aucune de ces catégories.",
+        "description": "Explanation of the column settings"
+    },
+    "columnCategoryRequired": {
+        "message": "Seule la première colonne peut ne pas avoir de catégorie.",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryDuplicate": {
+        "message": "Une autre colonne utilise déjà cette catégorie.",
+        "description": "Error in the column settings"
+    },
+    "columnCategoryComma": {
+        "message": "Une catégorie ne peut pas contenir de virgule.",
+        "description": "Error in the column settings"
+    },
+    "help4": {
+        "message": "Le bouton \"Colonnes\" permet de renommer les colonnes et de diviser \"En cours\" en plusieurs colonnes, par exemple \"En développement\" et \"En relecture\". Chacune correspond à une catégorie : déplacer une tâche dans une colonne lui donne cette catégorie, la déplacer ailleurs la lui retire.",
+        "description": "Fourth paragraph of help modal dialog"
     }
 }

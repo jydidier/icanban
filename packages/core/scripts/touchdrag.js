@@ -35,12 +35,12 @@ export const enableTouchDrag = (board, onDrop) => {
     };
 
     const autoScroll = () => {
-        const { left, right } = board.getBoundingClientRect();
+        const { left, right, top, bottom } = board.getBoundingClientRect();
         if (drag.x < left + EDGE) board.scrollLeft -= SCROLL_STEP;
         else if (drag.x > Math.min(right, innerWidth) - EDGE) board.scrollLeft += SCROLL_STEP;
 
-        if (drag.y < EDGE) scrollBy(0, -SCROLL_STEP);
-        else if (drag.y > innerHeight - EDGE) scrollBy(0, SCROLL_STEP);
+        if (drag.y < top + EDGE) board.scrollTop -= SCROLL_STEP;
+        else if (drag.y > Math.min(bottom, innerHeight) - EDGE) board.scrollTop += SCROLL_STEP;
 
         update();
         drag.frame = requestAnimationFrame(autoScroll);

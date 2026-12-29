@@ -29,6 +29,19 @@ provides, with these exports:
 
 Beware of the order of the arguments: `items.move(fromCalendarId, id, toCalendarId)`.
 
+## Columns
+
+`scripts/columns.js` decides which column shows a task, from its `STATUS` and,
+for `IN-PROCESS` tasks, its `CATEGORIES`. The configuration is a preference of
+each device (`icanban-columns`), it is not sent to the calendars.
+
+- Moving a task to a column gives it the category of that column and removes
+  those of the other columns. All its other categories are kept.
+- The first `IN-PROCESS` column also shows the tasks which have the category of
+  none of these columns. They are not modified until they are moved or saved.
+- Categories are compared regardless of case.
+- `CANCELLED` tasks are shown in the last column and keep their status.
+
 ## icanban-android
 
 ```

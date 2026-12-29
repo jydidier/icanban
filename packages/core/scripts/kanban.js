@@ -9,6 +9,10 @@
 import './i18n.js';
 
 import * as JCAL from './jcal.js';
+import {
+    COMPLETED, IN_PROCESS, NEEDS_ACTION, buildColumns, categoriesFor, findColumn, normalizeConfig, sameCategory
+} from './columns.js';
+import { setupColumnSettings } from './columnsettings.js';
 import { enableTouchDrag } from './touchdrag.js';
 /* provided by each application, see docs/ARCHITECTURE.md */
 import { calendars, items, i18n, storage, notifyError, setupPage } from '../platform/platform.js';
@@ -21,6 +25,16 @@ let sort = null;
 let capability = {};
 let compact = {mode : false};
 const categories = new Set();
+
+/* default names of the columns */
+const statusLabels = {
+    [NEEDS_ACTION]: i18n.getMessage('needsActionStatus').trim(),
+    [IN_PROCESS]: i18n.getMessage('inProcessStatus').trim(),
+    [COMPLETED]: i18n.getMessage('completedStatus').trim()
+};
+let columnConfig = normalizeConfig();
+let columns = [];       // those on the board
+let shownConfig = null; // configuration they come from
 
 
 /* HELPER FUNCTIONS */
@@ -58,20 +72,28 @@ let dragover = (event) => {
     event.dataTransfer.dropEffect = "move";
 }
 
-/* puts a card in a column, then saves the matching status */
+const board = document.querySelector('.kanban-board');
+
+/* puts a card in a column, then saves the matching status and categories */
 let moveTask = async ({ id, calendarId }, list) => {
+    const column = columns[list.dataset.column];
     /* necessary as an instant feedback for the user */
     list.appendChild(document.getElementById(id));
     try {
         let cmp = await mc.items.get(calendarId, id, { returnFormat: "jcal" });
         let jtodo = asTodo(cmp);
-        jtodo.status = list.id;
-        if (jtodo.status === "COMPLETED") { 
-            jtodo.percentComplete = 100; 
-        } else { 
-            jtodo.percentComplete = 0; 
-            jtodo.completed=undefined;
+        if (findColumn(columns, jtodo) === column) {
+            // nothing to save, but a subtask has to go back under its parent
+            await refreshBoard();
+            return;
         }
+        // moving between two columns in process keeps the progress
+        if (jtodo.status !== column.status) {
+            jtodo.status = column.status;
+            jtodo.percentComplete = column.status === COMPLETED ? 100 : 0;
+            if (column.status !== COMPLETED) jtodo.completed = undefined;
+        }
+        jtodo.categories = categoriesFor(columns, column, jtodo.categories);
         await mc.items.update(calendarId, id, { format: "jcal", item: jtodo.data });
     } catch (error) {
         notifyError(error);
@@ -79,23 +101,21 @@ let moveTask = async ({ id, calendarId }, list) => {
     }
 };
 
-let drop = async (event) => {
+/* handled by the board, since its columns may be replaced */
+board.addEventListener('dragover', (event) => {
+    if (event.target.closest('.kanban-board > *')) dragover(event);
+});
+
+board.addEventListener('drop', async (event) => {
     event.preventDefault();
-    let list = event.currentTarget.querySelector('.kanban-list');
+    let list = event.target.closest('.kanban-board > *')?.querySelector('.kanban-list');
     let data = event.dataTransfer.getData("text/plain");
     if (list && data) {
         await moveTask(JSON.parse(data), list);
     }
-};
+});
 
-/* it is now related to columns */ 
-let kanbanLists = document.getElementsByClassName("kanban-list");
-for (let i=0; i <kanbanLists.length; i++) {
-    kanbanLists[i].parentElement.addEventListener("drop",drop);
-    kanbanLists[i].parentElement.addEventListener("dragover", dragover);
-}
-
-enableTouchDrag(document.querySelector('.kanban-board'), moveTask);
+enableTouchDrag(board, moveTask);
 
 
 /* Compact mode setup */
@@ -124,6 +144,34 @@ if (compactModeSwitch) {
 /* Modal setup for task edition */
 const taskModal = document.getElementById('taskModal');
 const saveTaskButton = document.getElementById('saveTask');
+const taskColumn = document.getElementById('taskStatus');
+const taskCategoriesField = document.getElementById('taskCategories');
+let taskColumns = [];   // columns offered by the dialog
+
+const readCategories = () =>
+    taskCategoriesField.value.split(',').map(elt => elt.trim()).filter(Boolean);
+
+/* The chosen column and the categories always agree in the dialog. */
+let knownCategories = [];
+
+const putInColumn = (column, taskCategories) => {
+    taskColumn.value = taskColumns.indexOf(column);
+    knownCategories = categoriesFor(taskColumns, column, taskCategories);
+    taskCategoriesField.value = knownCategories.join(', ');
+};
+
+taskColumn.addEventListener('change', () => putInColumn(taskColumns[taskColumn.value], readCategories()));
+
+const syncTaskColumn = () => {
+    if (taskColumns[taskColumn.value]?.status !== IN_PROCESS) return;
+    const typed = readCategories();
+    // the category which has just been added wins over the one of the current column
+    const added = typed.filter(category => !knownCategories.includes(category));
+    const isAdded = ({ category }) => category && added.some(own => sameCategory(own, category));
+    putInColumn(taskColumns.find(isAdded)
+        ?? findColumn(taskColumns, { status: IN_PROCESS, categories: typed }), typed);
+};
+taskCategoriesField.addEventListener('change', syncTaskColumn);
 
 const saveTask = async (evt) => {
     //  here, we must add some controls
@@ -141,14 +189,13 @@ const saveTask = async (evt) => {
     let startDate = document.getElementById('taskStartDate').value;
     let dueDate = document.getElementById('taskDueDate').value;
     let percent = document.getElementById('taskPercentComplete').value;
-    let status = document.getElementById('taskStatus').value;
+    let column = taskColumns[taskColumn.value];
     let priority = document.getElementById('taskPriority').value;
     let id = taskModal.dataset.id;  
     let calendarId = taskModal.dataset.calendarId;
     let parent = document.getElementById('taskParent').value;
     let newCalendarId = document.getElementById('taskCalendar').value;
-    let taskCategories = 
-        (document.getElementById('taskCategories').value ?? '').split(',').map(elt => elt.trim());
+    let taskCategories = readCategories();
 
     let item = (id !== "null") ?
         asTodo(await mc.items.get(calendarId, id, { returnFormat: "jcal" })) : 
@@ -189,11 +236,15 @@ const saveTask = async (evt) => {
         item.priority = parseInt(priority);
     }
 
-    if (taskCategories !== item.categories) {
-        item.categories = taskCategories;
+    if (column.status === IN_PROCESS) {
+        taskCategories = categoriesFor(taskColumns, column, taskCategories);
     }
+    item.categories = taskCategories;
 
-    item.status = status;
+    // a cancelled task remains so, unless it is given another column
+    if (item.status !== 'CANCELLED' || findColumn(taskColumns, item) !== column) {
+        item.status = column.status;
+    }
     
     if (id !== "null") {
         item.uid = id;
@@ -243,12 +294,16 @@ if (taskModal) {
         document.getElementById('taskDueDate').value = toLocalInput(item.due);
         document.getElementById('taskStartDate').value = toLocalInput(item.dtstart);
         document.getElementById('taskPercentComplete').value = item.percentComplete;
-        document.getElementById('taskStatus').value = item.status;
 
-        document.getElementById('taskCategories').value = 
+        taskColumns = columns;
+        taskColumn.replaceChildren(...taskColumns.map(({ name }, index) => new Option(name, index)));
+        taskColumn.value = taskColumns.indexOf(findColumn(taskColumns, item));
+
+        taskCategoriesField.value = 
             Array.isArray(item.categories)?
             item.categories.join(', '):
             (item.categories?item.categories:'');
+        knownCategories = readCategories();
 
         let catList = document.getElementById('taskCategoriesDropdown');
         catList.textContent = '';
@@ -258,13 +313,11 @@ if (taskModal) {
             a.textContent=key;
             a.target='#';
             a.addEventListener('click', (evt) => {
-                let uiCategories = document.getElementById('taskCategories');
-                if (uiCategories.value) {
-                    if (uiCategories.value.indexOf(evt.target.textContent) === -1) {
-                        uiCategories.value += `, ${evt.target.textContent}`;
-                    }
-                } else {
-                    uiCategories.value = evt.target.textContent;
+                const added = evt.target.textContent;
+                const chosen = readCategories();
+                if (!chosen.includes(added)) {
+                    taskCategoriesField.value = [...chosen, added].join(', ');
+                    syncTaskColumn();
                 }
             });
             li.appendChild(a);
@@ -583,20 +636,43 @@ if (refreshButton) {
     });
 }
 
-/* Board setup */
-let clearBoard = () => {
-    /** TODO can even be more blunt */
-    let kanbanLists = document.getElementsByClassName("kanban-list");
-    for (let i=0; i <kanbanLists.length; i++) {
-        kanbanLists[i].textContent = "";
+/* column settings */
+setupColumnSettings({
+    labels: statusLabels,
+    getConfig: () => columnConfig,
+    onSave: async (config) => {
+        columnConfig = config;
+        await setStorage("icanban-columns", config);
+        await refreshBoard();
     }
+});
+
+/* Board setup */
+const statusIcons = {
+    [NEEDS_ACTION]: 'bi-hourglass-top',
+    [IN_PROCESS]: 'bi-hourglass-split',
+    [COMPLETED]: 'bi-hourglass-bottom'
 };
 
-let setupColumns = async () => {
-    /** TODO insert here dynamic generation of columns */
-    // should return at least column names with resetted counters
+const listOf = (todo) => board.children[columns.indexOf(findColumn(columns, todo))].querySelector('.kanban-list');
 
-    return { "NEEDS-ACTION": 0, "IN-PROCESS": 0, "COMPLETED": 0 };
+/* columns are only replaced when their configuration changes */
+let setupColumns = () => {
+    if (shownConfig === columnConfig) return;
+    shownConfig = columnConfig;
+    columns = buildColumns(columnConfig, statusLabels);
+    const template = document.getElementById('columnTemplate');
+    board.replaceChildren(...columns.map(({ status, name }, index) => {
+        const column = template.content.cloneNode(true).children[0];
+        column.querySelector('.column-icon').classList.add(statusIcons[status]);
+        column.querySelector('.column-name').textContent = name;
+        column.querySelector('.kanban-list').dataset.column = index;
+        return column;
+    }));
+};
+
+let clearBoard = () => {
+    board.querySelectorAll('.kanban-list').forEach(list => { list.textContent = ""; });
 };
 
 let populateBoard = async () => {
@@ -631,7 +707,7 @@ let populateBoard = async () => {
         items.sort(sort);
     }
     
-    let counts = await setupColumns();
+    let counts = columns.map(() => 0);
 
     let parentMap = new Map();    
     for(const element of items) {
@@ -744,23 +820,15 @@ let populateBoard = async () => {
                     await mc.items.remove(event.target.dataset.calendarId, event.target.dataset.id);
             });
 
-            /** TODO Needs-action is the default column, we may need one in parameters */
-            let list = document.getElementById(todo.status ?? 'NEEDS-ACTION');
-            /** TODO update the way count is performed */
-            counts[todo.status] += 1;
-            
+            counts[columns.indexOf(findColumn(columns, todo))] += 1;
+
             // elements may not be in the DOM yet
             if (todo.relatedTo || todo.xIcanbanParent) {
                 console.log("added to parent map", todo);
                 parentMap.set(element.id, {parent: todo.relatedTo ?? todo.xIcanbanParent, card: card, todo: todo});
             } else {
-                list.appendChild(card);
+                listOf(todo).appendChild(card);
             }
-
-            /** TODO  update the way actions are counted in each column */
-            document.getElementById("needs-action-count").textContent = counts["NEEDS-ACTION"];
-            document.getElementById("in-process-count").textContent = counts["IN-PROCESS"];
-            document.getElementById("completed-count").textContent = counts["COMPLETED"];
         }
     }
 
@@ -781,17 +849,14 @@ let populateBoard = async () => {
                 // we have to check if the requested element is in the item list
                 let item = items.find(item => item.id === value.parent);
                 if (!item) {
-                    document.getElementById(value.todo.status).appendChild(value.card);
+                    listOf(value.todo).appendChild(value.card);
                     parentMap.delete(key);
                 }
             }
         });
     }
 
-    /** TODO Same code twice, check if this one is still needed anymore */
-    document.getElementById("needs-action-count").textContent = counts["NEEDS-ACTION"];
-    document.getElementById("in-process-count").textContent = counts["IN-PROCESS"];
-    document.getElementById("completed-count").textContent = counts["COMPLETED"];
+    board.querySelectorAll('.column-count').forEach((badge, index) => { badge.textContent = counts[index]; });
     toggleAllCollapse(compact.mode);
 };
 
@@ -806,6 +871,7 @@ let refreshBoard = async () => {
     try {
         while (refreshAgain) {
             refreshAgain = false;
+            setupColumns();
             clearBoard();
             await populateBoard();
         }
@@ -822,6 +888,7 @@ let sortPrefs = {};
 
 filterPrefs = await getStorage("icanban-filter") ?? {};
 sortPrefs = await getStorage("icanban-sort") ?? {};
+columnConfig = normalizeConfig(await getStorage("icanban-columns"));
 capability = await getStorage("icanban-capability") ?? {};
 compact = await getStorage("icanban-compact-mode") ?? {mode: false};
 
