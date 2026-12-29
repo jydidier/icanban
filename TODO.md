@@ -88,16 +88,16 @@ Nothing was tried on an Android device.
 
 ### icanban-thunderbird
 
-- [ ] **A container named "icanban" is added each time the background script
+- [x] **A container named "icanban" is added each time the background script
   starts.** [tested] It is stopped when idle, so they accumulate, and an open
   board belongs to an older one: another tab is opened instead of selecting it.
   *Fix:* search for the board by its URL and remove the container.
-- [ ] **A click may be lost when the background script wakes up.** [read] The
+- [x] **A click may be lost when the background script wakes up.** [read] The
   listeners are registered after an `await` (`background.js`). They must be
   registered first.
-- [ ] The menu entry is created each time the background script starts, which logs
-  "The menu id kanbanMenuItem already exists". [tested] *Fix:* create it in
-  `runtime.onInstalled`.
+- [x] The menu entry is created each time the background script starts, which logs
+  "The menu id kanbanMenuItem already exists". [tested] The error is now
+  ignored: creating it each time also covers an add-on disabled then enabled.
 - [x] **The add-on was refused by Thunderbird 154 and later.** The limit is now
   `162.*`, tested. Try each new version, starting with the beta, then raise
   `strict_max_version`.
@@ -105,7 +105,7 @@ Nothing was tried on an Android device.
   Thunderbird was restarted: the former module of the experiments stayed in
   memory. Its address now contains the version, which therefore has to be raised
   for each release.
-- [ ] `homepage_url` still points to the former repository.
+- [x] `homepage_url` pointed to the former repository.
 
 ### icanban-android
 
@@ -146,8 +146,9 @@ Nothing was tried on an Android device.
   `calendars` and `items`. Beware: `calendar_provider` also registers the
   `resource://` address of the shared module, which has to be moved first.
 - [ ] Remove unneeded permissions from the manifest: `theme` and
-  `menus.overrideContext` now; `cookies` and `contextualIdentities` with the
-  container.
+  `menus.overrideContext` now; `cookies` and `contextualIdentities` once
+  the users of 1.3.0 have updated: `background.js` needs them to remove the
+  containers left by that version.
 - [x] **`THIRD-PARTY-LICENSES.md` was incomplete.** Keep it up to date when a
   dependency is added, and replace `apps/android/licenses/NODEJS-LICENSE.txt` with
   the one of the new version when the Capawesome plugin changes its Node.js.
