@@ -1,0 +1,65 @@
+{
+    "accountsButton": {
+        "message": "Учётные записи"
+    },
+    "newAccount": {
+        "message": "Новая учётная запись"
+    },
+    "editAccount": {
+        "message": "Изменить учётную запись"
+    },
+    "deleteAccount": {
+        "message": "Удалить учётную запись"
+    },
+    "confirmAccountDeletion": {
+        "message": "Удалить эту учётную запись из приложения? Её задачи останутся на сервере."
+    },
+    "accountUrl": {
+        "message": "Адрес сервера CalDAV"
+    },
+    "accountUser": {
+        "message": "Имя пользователя"
+    },
+    "accountPassword": {
+        "message": "Пароль"
+    },
+    "accountPasswordHelp": {
+        "message": "Лучше использовать пароль приложения, если сервер их поддерживает (Nextcloud, Fastmail...)."
+    },
+    "accountName": {
+        "message": "Отображаемое имя (необязательно)"
+    },
+    "cancelButton": {
+        "message": "Отмена"
+    },
+    "checkingAccount": {
+        "message": "Проверка учётной записи..."
+    },
+    "accountSaved": {
+        "message": "Учётная запись сохранена. Календари задач:"
+    },
+    "accountWithoutTasks": {
+        "message": "Учётная запись сохранена, но календари с поддержкой задач не найдены."
+    },
+    "confirmHttp": {
+        "message": "Этот адрес не зашифрован (http): ваш пароль может быть перехвачен в сети. Продолжить?"
+    },
+    "errorUrl": {
+        "message": "Недопустимый адрес."
+    },
+    "errorAuth": {
+        "message": "Сервер отказал в доступе: проверьте имя пользователя и пароль."
+    },
+    "errorConflict": {
+        "message": "Эта задача была изменена в другом месте. Обновите доску и повторите попытку."
+    },
+    "errorNetwork": {
+        "message": "Сервер недоступен. Проверьте подключение к сети и адрес."
+    },
+    "errorNotFound": {
+        "message": "Эта задача или календарь больше не существует на сервере."
+    },
+    "errorOther": {
+        "message": "Непредвиденная ошибка:"
+    }
+}

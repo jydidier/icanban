@@ -1,0 +1,65 @@
+{
+    "accountsButton": {
+        "message": "アカウント"
+    },
+    "newAccount": {
+        "message": "新しいアカウント"
+    },
+    "editAccount": {
+        "message": "アカウントを編集"
+    },
+    "deleteAccount": {
+        "message": "アカウントを削除"
+    },
+    "confirmAccountDeletion": {
+        "message": "このアカウントをアプリから削除しますか？タスクはサーバーに残ります。"
+    },
+    "accountUrl": {
+        "message": "CalDAVサーバーのアドレス"
+    },
+    "accountUser": {
+        "message": "ユーザー名"
+    },
+    "accountPassword": {
+        "message": "パスワード"
+    },
+    "accountPasswordHelp": {
+        "message": "サーバーが対応している場合は、アプリパスワードの使用をお勧めします（Nextcloud、Fastmailなど）。"
+    },
+    "accountName": {
+        "message": "表示名（任意）"
+    },
+    "cancelButton": {
+        "message": "キャンセル"
+    },
+    "checkingAccount": {
+        "message": "アカウントを確認しています..."
+    },
+    "accountSaved": {
+        "message": "アカウントを保存しました。タスクのカレンダー："
+    },
+    "accountWithoutTasks": {
+        "message": "アカウントを保存しましたが、タスクに対応したカレンダーが見つかりませんでした。"
+    },
+    "confirmHttp": {
+        "message": "このアドレスは暗号化されていません（http）。パスワードがネットワーク上で読み取られる可能性があります。続行しますか？"
+    },
+    "errorUrl": {
+        "message": "アドレスが無効です。"
+    },
+    "errorAuth": {
+        "message": "サーバーにアクセスを拒否されました。ユーザー名とパスワードを確認してください。"
+    },
+    "errorConflict": {
+        "message": "このタスクは別の場所で変更されました。ボードを更新してからやり直してください。"
+    },
+    "errorNetwork": {
+        "message": "サーバーに接続できません。ネットワーク接続とアドレスを確認してください。"
+    },
+    "errorNotFound": {
+        "message": "このタスクまたはカレンダーはサーバー上に存在しません。"
+    },
+    "errorOther": {
+        "message": "予期しないエラー："
+    }
+}

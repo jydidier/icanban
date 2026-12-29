@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.jydidier.icanban",
+  "appName": "iCanban",
+  "webDir": "../../dist/android",
+  "plugins": {
+    "Nodejs": {
+      "nodeDir": "nodejs",
+      "startMode": "auto"
+    }
+  }
+}
