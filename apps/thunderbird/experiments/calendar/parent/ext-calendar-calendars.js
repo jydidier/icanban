@@ -14,6 +14,7 @@ this.calendar_calendars = class extends ExtensionAPI {
       getResolvedCalendarById,
       isOwnCalendar,
       convertCalendar,
+      createObserver,
     } = ChromeUtils.importESModule("resource://kanban-experiments-calendar/experiments/calendar/ext-calendar-utils.sys.mjs");
 
     return {
@@ -255,7 +256,7 @@ this.calendar_calendars = class extends ExtensionAPI {
             context,
             name: "calendar.calendars.onUpdated",
             register: fire => {
-              const observer = cal.createAdapter(Ci.calIObserver, {
+              const observer = createObserver({
                 onPropertyChanged(calendar, name, value, _oldValue) {
                   const converted = convertCalendar(context.extension, calendar);
                   switch (name) {
