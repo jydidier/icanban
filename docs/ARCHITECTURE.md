@@ -75,6 +75,10 @@ board.html ── platform.js ── adapter/client ══ Capawesome bridge ═
   only keeps them in memory.
 - The application works online only. Each display of the board asks the servers
   what changed, and downloads again the calendars whose `ctag` differs.
+- Operations on an account run one at a time. A server has 15 s to start answering
+  a request, and an operation 45 s, waiting included: nothing goes on once the
+  pages, after 60 s, have given up. Accounts which could not be read are listed
+  above the board, in `#platformStatus`.
 - Changes are sent with the last known `ETag` of the task: one modified since then
   is reported as a conflict.
 - `adapter/node/vtodo.js` converts tasks. The pages work with UTC or device

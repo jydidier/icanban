@@ -4,11 +4,21 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { DAVClient } from 'tsdav';
 import { getAuthOptions } from './auth.js';
 import { ServiceError, checkResponse, toServiceError } from './errors.js';
 import * as vtodo from './vtodo.js';
+
+// a server has to start answering each request within this time
+const ANSWER_TIMEOUT = 15_000;
+
+/* Signal aborting the operations of the current request of the pages. */
+const deadlines = new AsyncLocalStorage();
+
+/** Runs an operation whose requests, even those not sent yet, are given up after a time. */
+export const withDeadline = (timeout, operation) => deadlines.run(AbortSignal.timeout(timeout), operation);
 
 const DEFAULT_COLOR = '#3584e4';
 
@@ -19,9 +29,10 @@ const TODO_FILTER = [{
     }
 }];
 
-const createDavClient = (account) => new DAVClient({
+const createDavClient = (account, fetch) => new DAVClient({
     serverUrl: account.serverUrl,
     defaultAccountType: 'caldav',
+    fetch,
     ...getAuthOptions(account)
 });
 
@@ -35,22 +46,52 @@ class Session {
     #calendars = null; // Map: id -> { id, remote, objects: Map uid -> { url, etag, calendar } }
     #stale = true;
     #queue = Promise.resolve();
+    #answerTimeout;
+    #current = null; // { controller, signal } of the running operation
 
-    constructor(account, createClient) {
+    constructor(account, { createClient, answerTimeout }) {
         this.#account = account;
         this.#createClient = createClient;
+        this.#answerTimeout = answerTimeout;
     }
 
     /* Operations run one at a time, so that a refresh never overlaps a change. */
     #enqueue(operation) {
-        const result = this.#queue.then(operation).catch(error => { throw toServiceError(error); });
+        const deadline = deadlines.getStore();
+        const result = this.#queue.then(() => this.#run(operation, deadline));
         this.#queue = result.catch(() => {});
         return result;
     }
 
+    async #run(operation, deadline) {
+        const controller = new AbortController();
+        const signal = deadline ? AbortSignal.any([deadline, controller.signal]) : controller.signal;
+        this.#current = { controller, signal };
+        try {
+            signal.throwIfAborted(); // it may have waited for too long
+            return await operation();
+        } catch (error) {
+            const isLate = signal.aborted;
+            controller.abort(); // the other requests of the operation, if any
+            throw isLate ? new ServiceError('network', 'The server does not answer', { cause: error })
+                : toServiceError(error);
+        }
+    }
+
+    /* A server which does not answer one request is not sent the next ones of the operation. */
+    #fetch = async (url, options) => {
+        const { controller, signal } = this.#current;
+        const timer = setTimeout(() => controller.abort(), this.#answerTimeout);
+        try {
+            return await fetch(url, { ...options, signal });
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+
     async #connect() {
         if (this.#client) return this.#client;
-        const client = await this.#createClient(this.#account);
+        const client = await this.#createClient(this.#account, this.#fetch);
         try {
             await client.login();
         } catch (error) {
@@ -212,24 +253,24 @@ class Session {
 
 /** Calendar API of icanban-thunderbird on top of any number of CalDAV accounts. */
 export class CalendarService {
-    #createClient;
+    #options;
     #sessions = new Map();
     #owners = new Map(); // calendar id -> session
 
-    constructor({ createClient = createDavClient } = {}) {
-        this.#createClient = createClient;
+    constructor({ createClient = createDavClient, answerTimeout = ANSWER_TIMEOUT } = {}) {
+        this.#options = { createClient, answerTimeout };
     }
 
     /** account: { id, name, serverUrl, username, auth: { type: 'basic', password } } */
     setAccounts(accounts) {
         this.#owners.clear();
         this.#sessions = new Map(accounts.map(account =>
-            [account.id, { account, session: new Session(account, this.#createClient) }]));
+            [account.id, { account, session: new Session(account, this.#options) }]));
     }
 
     /** Checks an account before it is saved. Returns its task calendars. */
     async testAccount(account) {
-        return new Session(account, this.#createClient).calendars();
+        return new Session(account, this.#options).calendars();
     }
 
     /* An account in error must not hide the tasks of the other ones. */
@@ -270,7 +311,12 @@ export class CalendarService {
 
     async queryItems({ calendarId } = {}) {
         const ids = calendarId === undefined ? null : [calendarId].flat();
-        return this.#collect(session => session.items(ids));
+        return this.#collect(async session => {
+            const items = await session.items(ids);
+            // spares asking every account, even one which does not answer, whose calendars these are
+            items.forEach(({ calendarId }) => this.#owners.set(calendarId, session));
+            return items;
+        });
     }
 
     async getItem(calendarId, id) {

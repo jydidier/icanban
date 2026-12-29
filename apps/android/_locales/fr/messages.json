@@ -66,5 +66,9 @@
     "confirmReplaceAccounts": {
         "message": "Les comptes déjà enregistrés n'ont pas pu être lus. Ils seront perdus si vous enregistrez celui-ci. Continuer ?",
         "description": "Question before replacing unreadable accounts"
+    },
+    "missingTasks": {
+        "message": "Des tâches sont manquantes",
+        "description": "Title of the reasons why accounts could not be read"
     }
 }

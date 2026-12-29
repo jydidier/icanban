@@ -66,5 +66,9 @@
     "confirmReplaceAccounts": {
         "message": "The accounts already saved could not be read. They will be lost if you save this one. Continue?",
         "description": "Question before replacing unreadable accounts"
+    },
+    "missingTasks": {
+        "message": "Some tasks are missing",
+        "description": "Title of the reasons why accounts could not be read"
     }
 }

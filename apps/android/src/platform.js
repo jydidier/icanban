@@ -16,9 +16,29 @@ export const notifyError = (error) => {
 
 window.addEventListener('unhandledrejection', ({ reason }) => notifyError(reason));
 
-export const { calendars, items } = createCalendarApi(call, {
-    onAccountError: (error) => showMessage(`${error.account}: ${describeError(error)}`)
-});
+let setupError = null;
+
+/* Stays on the board: missing tasks must not look like finished ones. */
+const showMissing = (errors) => {
+    const status = document.getElementById('platformStatus');
+    if (setupError) errors = [setupError, ...errors];
+    if (errors.length === 0) {
+        status.replaceChildren();
+        return;
+    }
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-warning py-2 mb-2';
+    const title = document.createElement('b');
+    title.textContent = i18n.getMessage('missingTasks');
+    alert.append(title, ...errors.map(error => {
+        const line = document.createElement('div');
+        line.textContent = (error.account ? `${error.account}: ` : '') + describeError(error);
+        return line;
+    }));
+    status.replaceChildren(alert);
+};
+
+export const { calendars, items } = createCalendarApi(call, { onQueried: showMissing });
 
 export const storage = {
     get: async (key) => JSON.parse(localStorage.getItem(key)) ?? undefined,
@@ -44,6 +64,7 @@ export const setupPage = async () => {
         }
         await call('setAccounts', accounts);
     } catch (error) {
+        setupError = error;
         notifyError(error);
     }
 };

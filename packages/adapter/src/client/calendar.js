@@ -21,10 +21,10 @@ const events = () => ({
 
 /**
  * Equivalent of messenger.calendar in icanban-thunderbird.
- * onAccountError receives { account, code, message } for each account which
- * could not be read while the tasks were queried.
+ * onQueried receives, each time the tasks are queried, the errors which hide
+ * some of them: { account, code, message }, without account if all are missing.
  */
-export const createCalendarApi = (call, { onAccountError = () => {} } = {}) => {
+export const createCalendarApi = (call, { onQueried = () => {} } = {}) => {
     const calendars = {
         ...events(),
         // every calendar provided by the service supports tasks: nothing to filter
@@ -35,9 +35,14 @@ export const createCalendarApi = (call, { onAccountError = () => {} } = {}) => {
     const items = {
         ...events(),
         async query({ calendarId } = {}) {
-            const { values, errors } = await call('queryItems', { calendarId });
-            errors.forEach(onAccountError);
-            return values;
+            try {
+                const { values, errors } = await call('queryItems', { calendarId });
+                onQueried(errors);
+                return values;
+            } catch (error) {
+                onQueried([error]);
+                throw error;
+            }
         },
         get: (calendarId, id) => call('getItem', calendarId, id),
         async create(calendarId, properties) {

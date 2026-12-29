@@ -6,6 +6,7 @@
 
 import { REQUEST, RESPONSE } from '../protocol.js';
 
+// longer than the one of the Node.js process (node/index.js)
 const TIMEOUT = 60_000;
 
 /**

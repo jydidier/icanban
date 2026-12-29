@@ -39,7 +39,7 @@ test('accounts in error are reported besides the tasks of the others', async () 
     const errors = [];
     const { items } = createCalendarApi(connect({
         queryItems: async () => ({ values: [{ id: 'a' }], errors: [{ account: 'Work', code: 'auth' }] })
-    }), { onAccountError: error => errors.push(error) });
+    }), { onQueried: found => errors.push(...found) });
     assert.deepEqual(await items.query({}), [{ id: 'a' }]);
     assert.equal(errors[0].account, 'Work');
 });

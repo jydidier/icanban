@@ -111,15 +111,15 @@ Nothing was tried on an Android device.
 
 - [ ] **The pages may be hidden by the system bars.** [read] The application draws
   edge to edge (`viewport-fit=cover`, SDK 37), but no style uses the safe area.
-  To check first on a phone. *Fix:* pad with
-  `var(--safe-area-inset-top, env(safe-area-inset-top))`, and likewise for the
-  other sides.
-- [ ] **A server which stops answering blocks its account.** [tested: still
+  The pages no longer declare `viewport-fit=cover`: Capacitor then keeps them,
+  dialogs included, out of the bars. To confirm on a phone or an emulator, with
+  the light and dark themes and the keyboard open.
+- [x] **A server which stops answering blocks its account.** [tested: still
   pending after 20 s] Requests to a server have no time limit of their own and are
   queued. The page gives up after 60 s, but the operation goes on: a task may be
   created after the error, and twice if retried. *Fix:* pass an abort signal to
   the requests, shorter than the 60 s of `rpc.js`.
-- [ ] An unreachable server shows the same empty board as "no task", once its
+- [x] An unreachable server shows the same empty board as "no task", once its
   message has disappeared. [read]
 
 ## 4. Tests and tools
