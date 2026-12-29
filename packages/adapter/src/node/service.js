@@ -1,0 +1,301 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+import { createHash } from 'node:crypto';
+import { DAVClient } from 'tsdav';
+import { getAuthOptions } from './auth.js';
+import { ServiceError, checkResponse, toServiceError } from './errors.js';
+import * as vtodo from './vtodo.js';
+
+const DEFAULT_COLOR = '#3584e4';
+
+const TODO_FILTER = [{
+    'comp-filter': {
+        _attributes: { name: 'VCALENDAR' },
+        'comp-filter': { _attributes: { name: 'VTODO' } }
+    }
+}];
+
+const createDavClient = (account) => new DAVClient({
+    serverUrl: account.serverUrl,
+    defaultAccountType: 'caldav',
+    ...getAuthOptions(account)
+});
+
+const text = (value) => typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+
+/** One account: its connection and the last known state of its calendars. */
+class Session {
+    #account;
+    #createClient;
+    #client = null;
+    #calendars = null; // Map: id -> { id, remote, objects: Map uid -> { url, etag, calendar } }
+    #stale = true;
+    #queue = Promise.resolve();
+
+    constructor(account, createClient) {
+        this.#account = account;
+        this.#createClient = createClient;
+    }
+
+    /* Operations run one at a time, so that a refresh never overlaps a change. */
+    #enqueue(operation) {
+        const result = this.#queue.then(operation).catch(error => { throw toServiceError(error); });
+        this.#queue = result.catch(() => {});
+        return result;
+    }
+
+    async #connect() {
+        if (this.#client) return this.#client;
+        const client = await this.#createClient(this.#account);
+        try {
+            await client.login();
+        } catch (error) {
+            // servers without discovery: the given address is the calendar home
+            if (!/cannot find (principal|home)Url/.test(error.message)) throw error;
+            const url = this.#account.serverUrl;
+            client.account = { serverUrl: url, rootUrl: url, principalUrl: url, homeUrl: url, accountType: 'caldav' };
+        }
+        this.#client = client;
+        return client;
+    }
+
+    async #loadObjects(client, remote) {
+        const objects = new Map();
+        const found = await client.fetchCalendarObjects({
+            calendar: remote, filters: TODO_FILTER, urlFilter: () => true
+        });
+        for (const { url, etag, data } of found) {
+            try {
+                const calendar = vtodo.parse(data);
+                const todo = vtodo.findTodo(calendar);
+                if (todo) objects.set(vtodo.getUid(todo), { url, etag, calendar });
+            } catch (error) {
+                console.warn(`Ignoring unreadable task ${url}: ${error.message}`);
+            }
+        }
+        return objects;
+    }
+
+    async #refresh() {
+        const client = await this.#connect();
+        const remotes = (await client.fetchCalendars()).filter(({ components }) =>
+            !components?.length || components.includes('VTODO'));
+
+        const calendars = new Map();
+        await Promise.all(remotes.map(async remote => {
+            const id = createHash('sha256').update(`${this.#account.id} ${remote.url}`).digest('hex').slice(0, 32);
+            const known = this.#calendars?.get(id);
+            const unchanged = known && remote.ctag && known.remote.ctag === remote.ctag;
+            calendars.set(id, {
+                id,
+                remote,
+                objects: unchanged ? known.objects : await this.#loadObjects(client, remote)
+            });
+        }));
+        this.#calendars = calendars;
+        this.#stale = false;
+        return calendars;
+    }
+
+    async #load() {
+        return this.#stale ? this.#refresh() : this.#calendars;
+    }
+
+    async #find(calendarId, uid) {
+        const calendar = (await this.#load()).get(calendarId);
+        const object = calendar?.objects.get(uid);
+        if (!object) throw new ServiceError('not-found', `Task ${uid} not found`);
+        return { calendar, object };
+    }
+
+    /* The known state is outdated after a change, even a failed one. */
+    #change(operation) {
+        return this.#enqueue(async () => {
+            try {
+                return await operation();
+            } finally {
+                this.#stale = true;
+            }
+        });
+    }
+
+    #describe({ id, remote }) {
+        return {
+            id,
+            type: 'caldav',
+            name: text(remote.displayName) ?? decodeURIComponent(remote.url.replace(/\/$/, '').split('/').pop()),
+            color: text(remote.calendarColor) ?? DEFAULT_COLOR,
+            url: remote.url,
+            accountId: this.#account.id
+        };
+    }
+
+    calendars() {
+        return this.#enqueue(async () => Array.from((await this.#load()).values(), c => this.#describe(c)));
+    }
+
+    items(calendarIds) {
+        return this.#enqueue(async () => {
+            const items = [];
+            for (const { id, objects } of (await this.#refresh()).values()) {
+                if (calendarIds && !calendarIds.includes(id)) continue;
+                for (const uid of objects.keys()) items.push(this.#toItem(id, uid, objects.get(uid)));
+            }
+            return items;
+        });
+    }
+
+    item(calendarId, uid) {
+        return this.#enqueue(async () => {
+            const { object } = await this.#find(calendarId, uid);
+            return this.#toItem(calendarId, uid, object);
+        });
+    }
+
+    #toItem(calendarId, uid, object) {
+        return { id: uid, calendarId, type: 'task', format: 'jcal', item: vtodo.toItem(object.calendar) };
+    }
+
+    async #put(calendarId, calendar, uid) {
+        const target = (await this.#load()).get(calendarId);
+        if (!target) throw new ServiceError('not-found', `Calendar ${calendarId} not found`);
+        const client = await this.#connect();
+        checkResponse(await client.createCalendarObject({
+            calendar: target.remote,
+            filename: `${encodeURIComponent(uid)}.ics`,
+            iCalString: vtodo.stringify(calendar)
+        }), 'Creating the task');
+    }
+
+    create(calendarId, todo) {
+        return this.#change(async () => {
+            const created = vtodo.fromPage(todo);
+            await this.#put(calendarId, vtodo.newCalendar(created), vtodo.getUid(created));
+        });
+    }
+
+    /* Stores an object moved from another calendar as it is. */
+    add(calendarId, calendar) {
+        return this.#change(() => this.#put(calendarId, calendar, vtodo.getUid(vtodo.findTodo(calendar))));
+    }
+
+    object(calendarId, uid) {
+        return this.#enqueue(async () => (await this.#find(calendarId, uid)).object);
+    }
+
+    update(calendarId, uid, todo) {
+        return this.#change(async () => {
+            const { object } = await this.#find(calendarId, uid);
+            const updated = vtodo.replaceTodo(object.calendar, vtodo.fromPage(todo, object.calendar));
+            const client = await this.#connect();
+            checkResponse(await client.updateCalendarObject({
+                calendarObject: { url: object.url, etag: object.etag, data: vtodo.stringify(updated) }
+            }), 'Saving the task');
+        });
+    }
+
+    /* `known` is the state the caller has read; by default, the last one shown. */
+    remove(calendarId, uid, known = null) {
+        return this.#change(async () => {
+            const { url, etag } = known ?? (await this.#find(calendarId, uid)).object;
+            const client = await this.#connect();
+            checkResponse(await client.deleteCalendarObject({
+                calendarObject: { url, etag }
+            }), 'Deleting the task');
+        });
+    }
+}
+
+/** Calendar API of icanban-thunderbird on top of any number of CalDAV accounts. */
+export class CalendarService {
+    #createClient;
+    #sessions = new Map();
+    #owners = new Map(); // calendar id -> session
+
+    constructor({ createClient = createDavClient } = {}) {
+        this.#createClient = createClient;
+    }
+
+    /** account: { id, name, serverUrl, username, auth: { type: 'basic', password } } */
+    setAccounts(accounts) {
+        this.#owners.clear();
+        this.#sessions = new Map(accounts.map(account =>
+            [account.id, { account, session: new Session(account, this.#createClient) }]));
+    }
+
+    /** Checks an account before it is saved. Returns its task calendars. */
+    async testAccount(account) {
+        return new Session(account, this.#createClient).calendars();
+    }
+
+    /* An account in error must not hide the tasks of the other ones. */
+    async #collect(operation) {
+        const entries = Array.from(this.#sessions.values());
+        const results = await Promise.allSettled(entries.map(({ session }) => operation(session)));
+        return {
+            values: results.flatMap(result => result.status === 'fulfilled' ? result.value : []),
+            errors: results.flatMap((result, i) => result.status === 'rejected' ? [{
+                account: entries[i].account.name,
+                code: result.reason.code,
+                message: result.reason.message
+            }] : [])
+        };
+    }
+
+    async #owner(calendarId) {
+        if (!this.#owners.has(calendarId)) await this.queryCalendars();
+        const session = this.#owners.get(calendarId);
+        if (!session) throw new ServiceError('not-found', `Calendar ${calendarId} not found`);
+        return session;
+    }
+
+    async queryCalendars() {
+        return this.#collect(async session => {
+            const calendars = await session.calendars();
+            calendars.forEach(({ id }) => this.#owners.set(id, session));
+            return calendars;
+        });
+    }
+
+    async getCalendar(id) {
+        const calendars = await (await this.#owner(id)).calendars();
+        const calendar = calendars.find(calendar => calendar.id === id);
+        if (!calendar) throw new ServiceError('not-found', `Calendar ${id} not found`);
+        return calendar;
+    }
+
+    async queryItems({ calendarId } = {}) {
+        const ids = calendarId === undefined ? null : [calendarId].flat();
+        return this.#collect(session => session.items(ids));
+    }
+
+    async getItem(calendarId, id) {
+        return (await this.#owner(calendarId)).item(calendarId, id);
+    }
+
+    async createItem(calendarId, { item }) {
+        await (await this.#owner(calendarId)).create(calendarId, item);
+    }
+
+    async updateItem(calendarId, id, { item }) {
+        await (await this.#owner(calendarId)).update(calendarId, id, item);
+    }
+
+    /* The copy comes first: an interruption may duplicate a task, never lose it. */
+    async moveItem(fromCalendarId, id, toCalendarId) {
+        if (fromCalendarId === toCalendarId) return;
+        const from = await this.#owner(fromCalendarId);
+        const to = await this.#owner(toCalendarId);
+        const object = await from.object(fromCalendarId, id);
+        await to.add(toCalendarId, object.calendar);
+        await from.remove(fromCalendarId, id, object);
+    }
+
+    async removeItem(calendarId, id) {
+        await (await this.#owner(calendarId)).remove(calendarId, id);
+    }
+}
