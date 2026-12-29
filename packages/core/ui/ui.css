@@ -51,6 +51,24 @@ body {
 }
 
 
+/*
+ * Icon of a card: a disc without description, otherwise a square whose arrow
+ * points down when the description is unfolded, and to the right when it is folded.
+ */
+.card-title .card-icon::before {
+    transition: transform 0.2s;
+}
+
+.card-title[aria-expanded="false"] .card-icon::before {
+    transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-title .card-icon::before {
+        transition: none;
+    }
+}
+
 /* the grey of Bootstrap is hard to read on a dark background */
 [data-bs-theme="dark"] .btn-outline-secondary {
     --bs-btn-color: var(--bs-secondary-color);

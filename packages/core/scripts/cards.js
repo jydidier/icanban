@@ -133,8 +133,11 @@ const setUnfolded = (panel, button, isUnfolded) => {
     button.ariaExpanded = String(isUnfolded);
 };
 
-export const unfoldDescription = (card, isUnfolded) =>
-    setUnfolded(getDescription(card), card.querySelector('.card-title'), isUnfolded);
+export const unfoldDescription = (card, isUnfolded) => {
+    const text = getDescription(card);
+    // without identifier, there is no description to unfold
+    if (text.id) setUnfolded(text, card.querySelector('.card-title'), isUnfolded);
+};
 
 const getSubtasks = (card) => [card.querySelector('.card-children'), card.querySelector('.bi-plus-square-fill')];
 
