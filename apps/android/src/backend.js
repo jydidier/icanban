@@ -32,14 +32,16 @@ export const call = createRpc({
     })
 });
 
-/** The passwords are encrypted with a key held by the Android Keystore. */
+/**
+ * The passwords are encrypted with a key held by the Android Keystore. Fails
+ * with the code "accounts" when they cannot be read, for a while or, e.g. for
+ * data copied to another device without its key, for good.
+ */
 export const loadAccounts = async () => {
     try {
         return (await SecureStorage.get(ACCOUNTS_KEY)) ?? [];
-    } catch (error) {
-        // e.g. data copied to another device without its key: ask for the accounts again
-        console.error('Unreadable accounts', error);
-        return [];
+    } catch (cause) {
+        throw Object.assign(new Error('Unreadable accounts', { cause }), { code: 'accounts' });
     }
 };
 export const saveAccounts = (accounts) => SecureStorage.set(ACCOUNTS_KEY, accounts);
@@ -47,6 +49,7 @@ export const saveAccounts = (accounts) => SecureStorage.set(ACCOUNTS_KEY, accoun
 export const i18n = await createI18n(new URL('../_locales/', location.href));
 
 const ERROR_MESSAGES = {
+    accounts: 'errorAccounts',
     auth: 'errorAuth',
     conflict: 'errorConflict',
     network: 'errorNetwork',

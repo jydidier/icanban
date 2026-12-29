@@ -42,6 +42,13 @@ each device (`icanban-columns`), it is not sent to the calendars.
 - Categories are compared regardless of case.
 - `CANCELLED` tasks are shown in the last column and keep their status.
 
+## Editing a task
+
+`scripts/taskedit.js` compares the dialog with what it showed first, and only
+writes the fields the user changed in the latest version of the task. If one of
+them was also changed elsewhere meanwhile, the user is asked before it is
+replaced.
+
 ## icanban-android
 
 ```
@@ -55,8 +62,8 @@ board.html ── platform.js ── adapter/client ══ Capawesome bridge ═
   only keeps them in memory.
 - The application works online only. Each display of the board asks the servers
   what changed, and downloads again the calendars whose `ctag` differs.
-- Changes are sent with the `ETag` of the task: a task modified elsewhere in the
-  meantime is reported as a conflict, never overwritten.
+- Changes are sent with the last known `ETag` of the task: one modified since then
+  is reported as a conflict.
 - `adapter/node/vtodo.js` converts tasks. The pages work with UTC or device
   time; dates which were not edited keep their original time zone.
 - `account.auth.type` selects an entry of `adapter/node/auth.js`. Only `basic`

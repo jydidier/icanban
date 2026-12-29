@@ -13,7 +13,12 @@ const submit = element('accountSave');
 
 document.querySelectorAll('[data-i18n]').forEach(node => node.append(i18n.getMessage(node.dataset.i18n)));
 
-let accounts = await loadAccounts();
+let unreadable = null; // error met when reading the accounts already stored
+let accounts = await loadAccounts().catch(error => {
+    console.error(error.cause);
+    unreadable = error;
+    return [];
+});
 let edited = null; // account shown in the form, null for a new one
 
 const showStatus = (text, type) => {
@@ -74,6 +79,7 @@ const showAccounts = () => {
 const store = async (changed) => {
     await saveAccounts(changed);
     accounts = changed;
+    unreadable = null;
     showAccounts();
 };
 
@@ -93,6 +99,7 @@ form.addEventListener('submit', async (event) => {
         showStatus(i18n.getMessage('errorUrl'), 'danger');
         return;
     }
+    if (unreadable && !confirm(i18n.getMessage('confirmReplaceAccounts'))) return;
     if (url.protocol === 'http:' && !confirm(i18n.getMessage('confirmHttp'))) return;
 
     const account = {
@@ -127,3 +134,4 @@ element('accountCancel').addEventListener('click', () => edit(null));
 
 showAccounts();
 edit(null);
+if (unreadable) showStatus(describeError(unreadable), 'danger');

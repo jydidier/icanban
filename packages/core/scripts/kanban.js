@@ -12,6 +12,9 @@ import * as JCAL from './jcal.js';
 import {
     COMPLETED, IN_PROCESS, NEEDS_ACTION, buildColumns, categoriesFor, findColumn, normalizeConfig, sameCategory
 } from './columns.js';
+import {
+    applyFields, changedFields, conflictingFields, getParent, listCategories, priorityLevel, toFields
+} from './taskedit.js';
 import { setupColumnSettings } from './columnsettings.js';
 import { enableTouchDrag } from './touchdrag.js';
 /* provided by each application, see docs/ARCHITECTURE.md */
@@ -40,15 +43,6 @@ let shownConfig = null; // configuration they come from
 /* HELPER FUNCTIONS */
 const setStorage = storage.set;
 const getStorage = storage.get;
-
-/* value of an iCalendar date for a datetime-local field, in device time */
-const toLocalInput = (value) => {
-    if (!value) return '';
-    if (!value.includes('T')) return `${value}T00:00`;
-    if (!value.endsWith('Z')) return value.slice(0, 16);
-    const date = new Date(value);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
 
 const toArray = (value) => Array.isArray(value) ? value : (value ? [value] : []);
 
@@ -148,8 +142,7 @@ const taskColumn = document.getElementById('taskStatus');
 const taskCategoriesField = document.getElementById('taskCategories');
 let taskColumns = [];   // columns offered by the dialog
 
-const readCategories = () =>
-    taskCategoriesField.value.split(',').map(elt => elt.trim()).filter(Boolean);
+const readCategories = () => listCategories(taskCategoriesField.value);
 
 /* The chosen column and the categories always agree in the dialog. */
 let knownCategories = [];
@@ -173,201 +166,190 @@ const syncTaskColumn = () => {
 };
 taskCategoriesField.addEventListener('change', syncTaskColumn);
 
-const saveTask = async (evt) => {
-    //  here, we must add some controls
-    let form = document.getElementById('taskForm');
-    if (!form.checkValidity()) {
-        evt.preventDefault();
-        evt.stopPropagation();
+const taskForm = document.getElementById('taskForm');
+
+/* task in the dialog: { id, calendarId, loaded, shown }, without id for a new
+   one; null until it is loaded, so that nothing can be saved before */
+let editedTask = null;
+
+const setEditedTask = (task) => {
+    editedTask = task;
+    taskForm.inert = !task;
+    saveTaskButton.disabled = !task;
+};
+
+const readFields = () => ({
+    title: document.getElementById('taskTitle').value,
+    description: document.getElementById('taskDescription').value,
+    start: document.getElementById('taskStartDate').value,
+    due: document.getElementById('taskDueDate').value,
+    percent: document.getElementById('taskPercentComplete').value,
+    priority: document.getElementById('taskPriority').value,
+    parent: document.getElementById('taskParent').value,
+    categories: taskCategoriesField.value,
+    column: taskColumns[taskColumn.value]
+});
+
+const showFields = (fields) => {
+    document.getElementById('taskTitle').value = fields.title;
+    document.getElementById('taskDescription').value = fields.description;
+    document.getElementById('taskStartDate').value = fields.start;
+    document.getElementById('taskDueDate').value = fields.due;
+    document.getElementById('taskPercentComplete').value = fields.percent;
+    document.getElementById('taskPriority').value = fields.priority;
+    document.getElementById('taskParent').value = fields.parent;
+    taskCategoriesField.value = fields.categories;
+    taskColumn.value = taskColumns.indexOf(fields.column);
+    knownCategories = readCategories();
+};
+
+const hideTaskModal = () => {
+    const modal = bootstrap.Modal.getInstance(taskModal);
+    // Bootstrap ignores the request while the dialog is still appearing
+    taskModal.addEventListener('shown.bs.modal', () => modal.hide(), { once: true, signal: taskModalOpening.signal });
+    modal.hide();
+};
+
+/* returns false when the user prefers not to replace the change of someone else */
+const storeTask = async ({ id, calendarId, loaded, shown }) => {
+    const fields = readFields();
+    const newCalendarId = document.getElementById('taskCalendar').value;
+
+    if (!id) {
+        const item = new JCAL.Todo();
+        item.status = fields.column.status;
+        item.percentComplete = 0;
+        applyFields(item, fields, changedFields(toFields(item, taskColumns), fields), taskColumns);
+        await mc.items.create(newCalendarId, {type: 'task', format: 'jcal', item: item.data});
+        return true;
+    }
+
+    const item = asTodo(await mc.items.get(calendarId, id, { returnFormat: "jcal" }));
+    const changed = changedFields(shown, fields);
+    if (conflictingFields(changed, loaded, toFields(item, taskColumns), fields).length > 0
+        && !confirm(i18n.getMessage('confirmOverwrite'))) return false;
+
+    applyFields(item, fields, changed, taskColumns);
+    await mc.items.update(calendarId, id, {format: 'jcal', item: item.data});
+    if (calendarId !== newCalendarId) {
+        await mc.items.move(calendarId, id, newCalendarId);
+    }
+    return true;
+};
+
+const saveTask = async () => {
+    const task = editedTask;
+    if (!task) return;
+    if (!taskForm.checkValidity()) {
         alert(i18n.getMessage('alertTask'));
         return;
     }
 
-
-    let title = document.getElementById('taskTitle').value;
-    let description = document.getElementById('taskDescription').value;
-    let startDate = document.getElementById('taskStartDate').value;
-    let dueDate = document.getElementById('taskDueDate').value;
-    let percent = document.getElementById('taskPercentComplete').value;
-    let column = taskColumns[taskColumn.value];
-    let priority = document.getElementById('taskPriority').value;
-    let id = taskModal.dataset.id;  
-    let calendarId = taskModal.dataset.calendarId;
-    let parent = document.getElementById('taskParent').value;
-    let newCalendarId = document.getElementById('taskCalendar').value;
-    let taskCategories = readCategories();
-
-    let item = (id !== "null") ?
-        asTodo(await mc.items.get(calendarId, id, { returnFormat: "jcal" })) : 
-        new JCAL.Todo();   
-
-    if (title !== item.summary)
-        item.summary = title;
-    if (description !== item.description)
-        item.description = description;
-    if (dueDate && dueDate !== null && dueDate !== toLocalInput(item.due)) {
-        item.due = (new Date(dueDate)).toISOString(); 
+    // a second click must not save the task twice
+    setEditedTask(null);
+    // the dialog may be closed, or used for another task, before the answer
+    const { signal } = taskModalOpening;
+    let saved = false;
+    try {
+        saved = await storeTask(task);
+    } catch (error) {
+        notifyError(error);
     }
-    if (startDate && startDate !== null && startDate !== toLocalInput(item.dtstart)) {
-        item.dtstart = (new Date(startDate)).toISOString();
-    }
-
-    // TODO handle categories the right way
-
-    if (!parent) {
-        if (item.relatedTo) {
-            item.relatedTo = '';
-        }
-        if (item.xIcanbanParent) {
-            item.xIcanbanParent = '';
-        }
-    }
-    if (parent && parent !== item.relatedTo) {
-        item.relatedTo = parent;
-    }   
-    if (parent && parent !== item.xIcanbanParent) {
-        item.xIcanbanParent = parent;
-    }   
-
-    if (percent !== item.percentComplete) {
-        item.percentComplete = parseInt(percent);
-    }
-    if (priority !== item.priority) {
-        item.priority = parseInt(priority);
-    }
-
-    if (column.status === IN_PROCESS) {
-        taskCategories = categoriesFor(taskColumns, column, taskCategories);
-    }
-    item.categories = taskCategories;
-
-    // a cancelled task remains so, unless it is given another column
-    if (item.status !== 'CANCELLED' || findColumn(taskColumns, item) !== column) {
-        item.status = column.status;
-    }
-    
-    if (id !== "null") {
-        item.uid = id;
-        await mc.items.update(calendarId, id, {format: 'jcal', item: item.data});
-
-        if (calendarId !== newCalendarId) {
-            await mc.items.move(calendarId, id, newCalendarId);
-        }
+    if (signal.aborted) return;
+    if (saved) {
+        hideTaskModal();
     } else {
-        item.type="task";
-        await mc.items.create(newCalendarId, {type: 'task', format: 'jcal', item: item.data});
+        setEditedTask(task);
     }
-
-    let modal = bootstrap.Modal.getInstance(document.getElementById("taskModal"));
-    modal.hide();
-}
+};
 
 saveTaskButton.addEventListener('click', saveTask);
 
-if (taskModal) {
-    taskModal.addEventListener('show.bs.modal', async (event) => {
-        const source = event.relatedTarget;
-        const id = source.dataset.id || null;
-        const calendarId = source.dataset.calendarId || null;
-        let item = {
-            summary: "",
-            description: "",
-            dtstart: "",
-            due: "",
-            percentComplete: 0,
-            status: "NEEDS-ACTION",
-            priority: 0
-        };
+/* aborted as soon as the dialog is closed or used for another task */
+let taskModalOpening = new AbortController();
 
-        if (id) {
-            let cmp = await mc.items.get(calendarId, id, { returnFormat: "jcal" });
-            item = asTodo(cmp);
-            document.getElementById('taskModalColor').style.color = (await mc.calendars.get(calendarId)).color;
-            document.getElementById('taskModalLabel').textContent = item.summary;
-        } else {
-            document.getElementById('taskModalColor').style.color = "black";
-            document.getElementById('taskModalLabel').textContent = i18n.getMessage("newTaskButton"); 
-        }
-        document.getElementById('taskTitle').value = item.summary;
-        document.getElementById('taskDescription').value = item.description;
-        document.getElementById('taskPriority').value = item.priority;
-        document.getElementById('taskDueDate').value = toLocalInput(item.due);
-        document.getElementById('taskStartDate').value = toLocalInput(item.dtstart);
-        document.getElementById('taskPercentComplete').value = item.percentComplete;
-
-        taskColumns = columns;
-        taskColumn.replaceChildren(...taskColumns.map(({ name }, index) => new Option(name, index)));
-        taskColumn.value = taskColumns.indexOf(findColumn(taskColumns, item));
-
-        taskCategoriesField.value = 
-            Array.isArray(item.categories)?
-            item.categories.join(', '):
-            (item.categories?item.categories:'');
-        knownCategories = readCategories();
-
-        let catList = document.getElementById('taskCategoriesDropdown');
-        catList.textContent = '';
-        categories.forEach((key) => {
-            let li = document.createElement('li');
-            let a = document.createElement('a');
-            a.textContent=key;
-            a.target='#';
-            a.addEventListener('click', (evt) => {
-                const added = evt.target.textContent;
-                const chosen = readCategories();
-                if (!chosen.includes(added)) {
-                    taskCategoriesField.value = [...chosen, added].join(', ');
-                    syncTaskColumn();
-                }
-            });
-            li.appendChild(a);
-            catList.appendChild(li);
-            /** TODO add a callback to textContent */
-        });
-
-
-        taskModal.dataset.id = id;
-        taskModal.dataset.calendarId = calendarId;
-
-        document.querySelectorAll('#taskCalendar option').forEach(option => option.remove());
-        document.querySelectorAll('#taskParent option').forEach(option => option.remove());
-
-        let calendars = await mc.calendars.query(capability);
-        calendars.sort( 
-            (a, b) => a.name.localeCompare(b.name) 
-        ).forEach(calendar => {
-            let option = document.createElement('option');
-            option.value = calendar.id;
-            option.style.color = 'red';
-            option.text = calendar.name;
-            document.getElementById('taskCalendar').add(option);
-        });
-        document.getElementById('taskCalendar').value = calendarId;
-
-        if (calendarId) {
-            // put here all that is necessary for populating parent tasks
-            let items = await mc.items.query({type: 'task', returnFormat: 'jcal', calendarId: calendarId});
-            let defaultOption = document.createElement('option');
-            defaultOption.text = i18n.getMessage("noParentTask");
-            defaultOption.selected = !item.relatedTo && !item.xIcanbanParent;
-            defaultOption.value = '';
-            document.getElementById('taskParent').add(defaultOption);
-
-            items.forEach(item => {
-                let todo = asTodo(item);
-                if (id === item.id) return;
-                let option = document.createElement('option');
-                option.value = item.id;
-                option.text = todo.summary;
-                document.getElementById('taskParent').add(option);
-            });
-            if (item.relatedTo || item.xIcanbanParent) {    
-                document.getElementById('taskParent').value = item.relatedTo ?? item.xIcanbanParent;
+const fillCategories = () => {
+    document.getElementById('taskCategoriesDropdown').replaceChildren(...Array.from(categories, name => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.textContent = name;
+        a.target = '#';
+        a.addEventListener('click', () => {
+            const chosen = readCategories();
+            if (!chosen.includes(name)) {
+                taskCategoriesField.value = [...chosen, name].join(', ');
+                syncTaskColumn();
             }
-        }
+        });
+        li.appendChild(a);
+        return li;
+    }));
+};
 
-    });
-}
+const loadTask = async (id, calendarId, signal) => {
+    const [todo, calendar, allCalendars, siblings] = await Promise.all([
+        id ? mc.items.get(calendarId, id, { returnFormat: "jcal" }).then(asTodo) : null,
+        id ? mc.calendars.get(calendarId) : null,
+        mc.calendars.query(capability),
+        id ? mc.items.query({ type: 'task', returnFormat: 'jcal', calendarId }) : []
+    ]);
+    // closed, or opened again for another task, in the meantime
+    if (signal.aborted) return;
+
+    taskColumns = columns;
+    taskColumn.replaceChildren(...taskColumns.map(({ name }, index) => new Option(name, index)));
+    const loaded = todo ? toFields(todo, taskColumns) : {
+        title: '', description: '', start: '', due: '', percent: '0', priority: '0',
+        parent: '', categories: '', column: taskColumns[0]
+    };
+
+    document.getElementById('taskModalColor').style.color = calendar?.color ?? 'black';
+    document.getElementById('taskModalLabel').textContent = todo ? todo.summary : i18n.getMessage("newTaskButton");
+
+    const calendarList = document.getElementById('taskCalendar');
+    calendarList.replaceChildren(...allCalendars.sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => {
+        const option = new Option(name, id);
+        option.style.color = 'red';
+        return option;
+    }));
+    calendarList.value = calendarId;
+
+    const parents = siblings.filter(item => item.id !== id).map(item => new Option(asTodo(item).summary, item.id));
+    // deleted, or in another calendar: still shown, as it is kept
+    if (loaded.parent && !parents.some(({ value }) => value === loaded.parent)) {
+        parents.push(new Option(loaded.parent, loaded.parent));
+    }
+    document.getElementById('taskParent').replaceChildren(new Option(i18n.getMessage("noParentTask"), ''), ...parents);
+
+    fillCategories();
+    showFields(loaded);
+    // read again: fields may adapt their content, such as the ends of lines
+    setEditedTask({ id, calendarId, loaded, shown: readFields() });
+};
+
+taskModal.addEventListener('show.bs.modal', async (event) => {
+    const { id = null, calendarId = null } = event.relatedTarget.dataset;
+    taskModalOpening.abort();
+    taskModalOpening = new AbortController();
+    const { signal } = taskModalOpening;
+
+    // nothing must remain from the previous task
+    setEditedTask(null);
+    taskForm.reset();
+    document.getElementById('taskModalLabel').textContent = '';
+    try {
+        await loadTask(id, calendarId, signal);
+    } catch (error) {
+        if (signal.aborted) return;
+        notifyError(error);
+        hideTaskModal();
+    }
+});
+
+taskModal.addEventListener('hidden.bs.modal', () => {
+    taskModalOpening.abort();
+    setEditedTask(null);
+});
 
 /* handling modal for filtering */
 const filterModal = document.getElementById('filterModal');
@@ -679,7 +661,7 @@ let populateBoard = async () => {
     // filled again below, before filtering: every category has to remain available
     categories.clear();
     let items = (await mc.items.query(Object.assign({ type: "task", returnFormat: "jcal"}, filter))).filter(item => {
-        if (filter.priority !== undefined && asTodo(item).priority !== filter.priority) {
+        if (filter.priority !== undefined && priorityLevel(asTodo(item).priority) !== filter.priority) {
             return false;
         }
 
@@ -791,7 +773,7 @@ let populateBoard = async () => {
 
             if (todo.priority) {
                 let cardPriority = document.createElement('span');
-                switch(todo.priority) {
+                switch(priorityLevel(todo.priority)) {
                     case 1:
                         cardPriority.classList.add('bi-caret-up-fill');
                         cardPriority.style.color = 'red';
@@ -823,9 +805,10 @@ let populateBoard = async () => {
             counts[columns.indexOf(findColumn(columns, todo))] += 1;
 
             // elements may not be in the DOM yet
-            if (todo.relatedTo || todo.xIcanbanParent) {
+            const parent = getParent(todo);
+            if (parent) {
                 console.log("added to parent map", todo);
-                parentMap.set(element.id, {parent: todo.relatedTo ?? todo.xIcanbanParent, card: card, todo: todo});
+                parentMap.set(element.id, {parent, card: card, todo: todo});
             } else {
                 listOf(todo).appendChild(card);
             }

@@ -61,5 +61,13 @@
     },
     "errorOther": {
         "message": "予期しないエラー："
+    },
+    "errorAccounts": {
+        "message": "保存されたアカウントを読み込めませんでした。再入力する前に、アプリを閉じて開き直してください。",
+        "description": "Error when the accounts cannot be read"
+    },
+    "confirmReplaceAccounts": {
+        "message": "保存済みのアカウントを読み込めませんでした。このアカウントを保存すると、それらは失われます。続けますか？",
+        "description": "Question before replacing unreadable accounts"
     }
 }

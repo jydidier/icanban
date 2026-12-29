@@ -258,5 +258,9 @@
     "help4": {
         "message": "Le bouton \"Colonnes\" permet de renommer les colonnes et de diviser \"En cours\" en plusieurs colonnes, par exemple \"En développement\" et \"En relecture\". Chacune correspond à une catégorie : déplacer une tâche dans une colonne lui donne cette catégorie, la déplacer ailleurs la lui retire.",
         "description": "Fourth paragraph of help modal dialog"
+    },
+    "confirmOverwrite": {
+        "message": "Cette tâche a été modifiée ailleurs depuis son ouverture. Remplacer cette modification par la vôtre ?",
+        "description": "Question when a task was changed elsewhere during its edition"
     }
 }

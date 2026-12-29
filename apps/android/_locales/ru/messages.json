@@ -61,5 +61,13 @@
     },
     "errorOther": {
         "message": "Непредвиденная ошибка:"
+    },
+    "errorAccounts": {
+        "message": "Не удалось прочитать сохранённые учётные записи. Прежде чем вводить их заново, закройте и снова откройте приложение.",
+        "description": "Error when the accounts cannot be read"
+    },
+    "confirmReplaceAccounts": {
+        "message": "Не удалось прочитать сохранённые учётные записи. Они будут потеряны, если вы сохраните эту. Продолжить?",
+        "description": "Question before replacing unreadable accounts"
     }
 }

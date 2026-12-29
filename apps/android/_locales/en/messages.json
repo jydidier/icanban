@@ -61,5 +61,13 @@
     },
     "errorOther": {
         "message": "Unexpected error:"
+    },
+    "errorAccounts": {
+        "message": "The saved accounts could not be read. Close the application and open it again before entering them anew.",
+        "description": "Error when the accounts cannot be read"
+    },
+    "confirmReplaceAccounts": {
+        "message": "The accounts already saved could not be read. They will be lost if you save this one. Continue?",
+        "description": "Question before replacing unreadable accounts"
     }
 }

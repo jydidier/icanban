@@ -258,5 +258,9 @@
     "help4": {
         "message": "「列」ボタンでは、列の名前を変更したり、「処理中」を「作業中」と「レビュー」のような複数の列に分けたりできます。各列は1つのカテゴリーに対応します。タスクを列に移動するとそのカテゴリーが付き、別の列に移動すると外れます。",
         "description": "Fourth paragraph of help modal dialog"
+    },
+    "confirmOverwrite": {
+        "message": "このタスクは、開いた後に別の場所で変更されました。その変更を自分の変更で置き換えますか？",
+        "description": "Question when a task was changed elsewhere during its edition"
     }
 }

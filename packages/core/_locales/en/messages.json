@@ -258,5 +258,9 @@
     "help4": {
         "message": "The \"Columns\" button lets you rename the columns, and split \"In process\" into several ones, such as \"Doing\" and \"Review\". Each of them matches a category: moving a task to a column gives it that category, and moving it elsewhere removes it.",
         "description": "Fourth paragraph of help modal dialog"
+    },
+    "confirmOverwrite": {
+        "message": "This task was changed elsewhere since you opened it. Replace that change with yours?",
+        "description": "Question when a task was changed elsewhere during its edition"
     }
 }

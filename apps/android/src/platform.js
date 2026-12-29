@@ -58,12 +58,12 @@ export const setupPage = async () => {
     link.append(icon, ' ', i18n.getMessage('accountsButton'));
     document.getElementById('platformActions').append(link);
 
-    const accounts = await loadAccounts();
-    if (accounts.length === 0) {
-        location.assign(link.href);
-        return;
-    }
     try {
+        const accounts = await loadAccounts();
+        if (accounts.length === 0) {
+            location.assign(link.href);
+            return;
+        }
         await call('setAccounts', accounts);
     } catch (error) {
         notifyError(error);

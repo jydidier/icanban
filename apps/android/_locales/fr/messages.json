@@ -61,5 +61,13 @@
     },
     "errorOther": {
         "message": "Erreur inattendue :"
+    },
+    "errorAccounts": {
+        "message": "Les comptes enregistrés n'ont pas pu être lus. Fermez puis rouvrez l'application avant de les saisir à nouveau.",
+        "description": "Error when the accounts cannot be read"
+    },
+    "confirmReplaceAccounts": {
+        "message": "Les comptes déjà enregistrés n'ont pas pu être lus. Ils seront perdus si vous enregistrez celui-ci. Continuer ?",
+        "description": "Question before replacing unreadable accounts"
     }
 }
