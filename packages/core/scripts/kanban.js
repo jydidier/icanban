@@ -16,10 +16,10 @@ import {
     applyFields, changedFields, conflictingFields, getParent, listCategories, priorityLevel, toFields
 } from './taskedit.js';
 import { setupColumnSettings } from './columnsettings.js';
+import { renderDescription } from './description.js';
 import { enableTouchDrag } from './touchdrag.js';
 /* provided by each application, see docs/ARCHITECTURE.md */
 import { calendars, items, i18n, storage, notifyError, setupPage } from '../platform/platform.js';
-import {marked} from '../vendor/marked.esm.js';
 
 const mc = { calendars, items };
 
@@ -60,6 +60,11 @@ const asTodo = (item) => {
     return null;
 };
 
+/* Identifier of the element showing a task. The prefix avoids those of the page,
+   and the encoding any character with a meaning in a selector. */
+const cardId = (calendarId, id) =>
+    `task-${encodeURIComponent(`${calendarId}/${id}`).replaceAll("'", '%27')}`;
+
 /* DRAG'N DROP SETUP */
 let dragover = (event) => {
     event.preventDefault();
@@ -72,7 +77,7 @@ const board = document.querySelector('.kanban-board');
 let moveTask = async ({ id, calendarId }, list) => {
     const column = columns[list.dataset.column];
     /* necessary as an instant feedback for the user */
-    list.appendChild(document.getElementById(id));
+    list.appendChild(document.getElementById(cardId(calendarId, id)));
     try {
         let cmp = await mc.items.get(calendarId, id, { returnFormat: "jcal" });
         let jtodo = asTodo(cmp);
@@ -407,22 +412,25 @@ let populateCategories = () => {
 
 
 let populateCalendars = (calendars, filterList) => {
-    filterList.textContent = "";
-    calendars.sort( (a,b) => a.name.localeCompare(b.name) ).forEach(calendar => {
-        let filterItem = document.createElement('div');
-        filterItem.classList.add('form-check');
-        filterItem.insertAdjacentHTML(
-            'beforeend',
-            DOMPurify.sanitize(`
-                <input class="form-check-input" type="checkbox" value="${calendar.id}" id="filter-${calendar.id}" ${allCalendars.value?'disabled':''} ${filter.calendarId && filter.calendarId.includes(calendar.id)?'checked':''}>
-                <label class="form-check-label" for="filter-${calendar.id}">
-                    <i class="bi bi-circle-fill" style="color:${calendar.color}"></i>
-                    ${calendar.name}
-                </label>
-            `)
-        );
-        filterList.appendChild(filterItem);
-    });
+    filterList.replaceChildren(...calendars.sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name, color }) => {
+        const filterItem = document.createElement('div');
+        filterItem.className = 'form-check';
+        const input = document.createElement('input');
+        input.className = 'form-check-input';
+        input.type = 'checkbox';
+        input.id = `filter-${id}`;
+        input.value = id;
+        input.checked = filter.calendarId?.includes(id) ?? false;
+        const label = document.createElement('label');
+        label.className = 'form-check-label';
+        label.htmlFor = input.id;
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-circle-fill';
+        icon.style.color = color;
+        label.append(icon, ' ', name);
+        filterItem.append(input, label);
+        return filterItem;
+    }));
 
     let checkboxesCal = document.querySelectorAll('#calendarList input');
     checkboxesCal.forEach(checkbox => {
@@ -696,10 +704,12 @@ let populateBoard = async () => {
         let todo = asTodo(element);
 
         // we need to filter out if element is already on the board
-        if (document.getElementById(element.id) === null) {
+        const elementId = cardId(element.calendarId, element.id);
+        if (document.getElementById(elementId) === null) {
             const template = document.getElementById('cardTemplate');
             const card = template.content.cloneNode(true).children[0];
-            card.id = element.id;
+            card.id = elementId;
+            card.dataset.id = element.id;
             card.dataset.calendarId = element.calendarId;
             card.addEventListener("dragstart", (event) => {
                 event.dataTransfer.setData("text/plain", JSON.stringify({id : element.id, calendarId: element.calendarId}));
@@ -713,11 +723,9 @@ let populateBoard = async () => {
             );
 
             if (todo.description) {
-                card.querySelector('.card-text').insertAdjacentHTML(
-                    'beforeend', DOMPurify.sanitize(marked.parse(todo.description))
-                );
-                card.querySelector('.card-text').id = `collapse-${element.id}`;
-                card.querySelector('.card-title').dataset.bsTarget = `#collapse-${element.id}`;
+                card.querySelector('.card-text').append(renderDescription(todo.description));
+                card.querySelector('.card-text').id = `collapse-${elementId}`;
+                card.querySelector('.card-title').dataset.bsTarget = `#collapse-${elementId}`;
                 card.querySelector('.card-icon').classList.add('bi-caret-down-square-fill');
                 card.querySelector('.card-icon').style.color = `color-mix(in srgb, black 10%, ${calendar.color} 90%)`;
             } else {
@@ -808,7 +816,11 @@ let populateBoard = async () => {
             const parent = getParent(todo);
             if (parent) {
                 console.log("added to parent map", todo);
-                parentMap.set(element.id, {parent, card: card, todo: todo});
+                // normally in the same calendar
+                const parents = items.filter(({ id }) => id === parent);
+                const { calendarId } = parents.find(item => item.calendarId === element.calendarId)
+                    ?? parents[0] ?? element;
+                parentMap.set(elementId, {parent: cardId(calendarId, parent), isKnown: parents.length > 0, card, todo});
             } else {
                 listOf(todo).appendChild(card);
             }
@@ -830,8 +842,7 @@ let populateBoard = async () => {
             } else {
                 console.log("failed to add", value);    
                 // we have to check if the requested element is in the item list
-                let item = items.find(item => item.id === value.parent);
-                if (!item) {
+                if (!value.isKnown) {
                     listOf(value.todo).appendChild(value.card);
                     parentMap.delete(key);
                 }

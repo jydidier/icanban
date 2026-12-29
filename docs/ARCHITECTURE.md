@@ -29,6 +29,19 @@ provides, with these exports:
 
 Beware of the order of the arguments: `items.move(fromCalendarId, id, toCalendarId)`.
 
+## Security
+
+Tasks may come from shared calendars: their content is never trusted.
+
+- `scripts/description.js` renders the descriptions. It only keeps text and
+  links; images become links, as loading them would tell who reads the task.
+- Everything else is inserted as text, never as HTML.
+- Each page has a `Content-Security-Policy`: no inline script, nothing loaded
+  from or sent to another host. On Android, only Node.js reaches the servers.
+- The libraries of the pages are npm dependencies of `packages/core`, with exact
+  versions, so that `npm audit` covers them. `scripts/lib.js` copies them to
+  `vendor/`.
+
 ## Columns
 
 `scripts/columns.js` decides which column shows a task, from its `STATUS` and,

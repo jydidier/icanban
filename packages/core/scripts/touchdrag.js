@@ -100,7 +100,7 @@ export const enableTouchDrag = (board, onDrop) => {
         // the card may have been replaced by a refresh, or its task deleted
         const from = document.getElementById(card.id)?.closest('.kanban-list');
         if (list && from && list !== from) {
-            onDrop({ id: card.id, calendarId: card.dataset.calendarId }, list);
+            onDrop({ id: card.dataset.id, calendarId: card.dataset.calendarId }, list);
         }
     };
 

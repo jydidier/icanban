@@ -7,5 +7,11 @@
   "type": "module",
   "exports": {
     "./jcal.js": "./scripts/jcal.js"
+  },
+  "dependencies": {
+    "bootstrap": "5.3.9",
+    "bootstrap-icons": "1.13.2",
+    "dompurify": "3.5.2",
+    "marked": "18.4.5"
   }
 }
