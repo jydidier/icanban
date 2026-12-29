@@ -6,3 +6,5 @@ especially status and due date.
 
 It is compatible for thunderbird versions >= 128.
 
+Fixes taken from the upstream repository since then: calendar observers without
+`cal.createAdapter`, and addresses of the modules which depend on the version.

@@ -106,8 +106,16 @@ Nothing was tried on an Android device.
 - [ ] **A click may be lost when the background script wakes up.** [read] The
   listeners are registered after an `await` (`background.js`). They must be
   registered first.
-- [ ] **The add-on stops working after Thunderbird 153** (`strict_max_version`).
-  Test each new version, starting with the beta, before raising it.
+- [ ] The menu entry is created each time the background script starts, which logs
+  "The menu id kanbanMenuItem already exists". [tested] *Fix:* create it in
+  `runtime.onInstalled`.
+- [x] **The add-on was refused by Thunderbird 154 and later.** The limit is now
+  `162.*`, tested. Try each new version, starting with the beta, then raise
+  `strict_max_version`.
+- [x] **The board stopped following changes after an update of the add-on**, until
+  Thunderbird was restarted: the former module of the experiments stayed in
+  memory. Its address now contains the version, which therefore has to be raised
+  for each release.
 - [ ] `homepage_url` still points to the former repository.
 
 ### icanban-android
@@ -146,7 +154,8 @@ Nothing was tried on an Android device.
 - [ ] **Remove the unused experiments.** `calendar_provider` (861 lines),
   `calendarItemAction` and `calendarItemDetails` are loaded at startup, use the
   internals of Thunderbird and may break with any version. iCanban only uses
-  `calendars` and `items`.
+  `calendars` and `items`. Beware: `calendar_provider` also registers the
+  `resource://` address of the shared module, which has to be moved first.
 - [ ] Remove unneeded permissions from the manifest: `theme` and
   `menus.overrideContext` now; `cookies` and `contextualIdentities` with the
   container.

@@ -9,13 +9,17 @@ var { cal } = ChromeUtils.importESModule("resource:///modules/calendar/calUtils.
 
 this.calendar_calendars = class extends ExtensionAPI {
   getAPI(context) {
+    const root = `experiments-calendar-${context.extension.uuid}`;
+    const query = context.extension.manifest.version;
     const {
       unwrapCalendar,
       getResolvedCalendarById,
       isOwnCalendar,
       convertCalendar,
       createObserver,
-    } = ChromeUtils.importESModule("resource://kanban-experiments-calendar/experiments/calendar/ext-calendar-utils.sys.mjs");
+    } = ChromeUtils.importESModule(
+      `resource://${root}/experiments/calendar/ext-calendar-utils.sys.mjs?${query}`
+    );
 
     return {
       calendar: {
