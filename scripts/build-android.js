@@ -14,6 +14,7 @@ const destination = `${root}/dist/android`;
 
 await assembleCore(destination);
 await cp(`${source}/pages`, destination, { recursive: true });
+await cp(`${source}/licenses`, destination, { recursive: true });
 
 // texts specific to this application complete those of the core
 for (const locale of await readdir(`${source}/_locales`)) {

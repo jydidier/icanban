@@ -34,27 +34,17 @@ Nothing was tried on an Android device.
 
 ## 2. Security
 
-- [ ] **Update DOMPurify (3.2.7).** `npm audit` on that version reports a high
-  severity and about twenty advisories; the latest version is 3.5.2. Most concern options
-  iCanban does not use, but at least the mutation XSS one (GHSA-h8r8-wccr-v5f2)
-  has to be considered: descriptions come from shared calendars, and a script in
-  the page could reach the calendars, and the stored passwords on Android.
-- [ ] **Vendored libraries escape `npm audit`.** The files are identical to the
-  npm packages (checked), but nothing reports their vulnerabilities. *Fix:* make
-  them npm dependencies, copied by `scripts/lib.js`. Also behind: marked 15.0.7
-  (18.4.5), Bootstrap 5.3.3 (5.3.9), Bootstrap Icons 1.11.3 (1.13.2).
-- [ ] **No Content-Security-Policy in the Android pages.** [read] It would be the
-  second barrier if the sanitizer fails. *Fix:* add a `<meta>` policy in
-  `scripts/build-android.js`, starting from `default-src 'self'`.
-- [ ] **Remote images in descriptions are loaded.** [tested] Whoever shares a
-  task learns when it is displayed, and from which address. *Fix:* forbid remote
-  images, or load them on request.
-- [ ] **Calendar names are inserted as HTML** (`kanban.js:432`). [read] They are
-  sanitized, so this is a weakness rather than a hole, but a name containing `<`
-  is displayed wrongly. *Fix:* build the elements, as done elsewhere.
-- [ ] **Task identifiers become element identifiers** (`kanban.js:717`). [read]
-  A task whose `UID` is, for instance, `taskModal` is not displayed. *Fix:* keep
-  the cards in a `Map`, or prefix the identifiers.
+- [x] **DOMPurify 3.2.7 had known vulnerabilities.**
+  Updated to 3.5.2, with a short list of allowed elements and attributes.
+- [x] **Vendored libraries escaped `npm audit`.**
+  They are npm dependencies of `packages/core`, updated, and copied by the build.
+- [x] **No Content-Security-Policy in the Android pages.**
+  Each page has one, the board of Thunderbird included.
+- [x] **Remote images in descriptions were loaded.**
+  They are replaced by a link.
+- [x] **Calendar names were inserted as HTML.**
+- [x] **Task identifiers became element identifiers.**
+  They have a prefix and contain the calendar.
 
 ## 3. Bugs
 
@@ -81,9 +71,7 @@ Nothing was tried on an Android device.
 - [ ] **A filter on a deleted calendar empties the board in Thunderbird.**
   [tested] The query fails as a whole and only the console tells why.
   *Fix:* drop unknown calendars from the filter, and display errors.
-- [ ] **The same task in two calendars is shown once.** [tested] The second one
-  is skipped (`kanban.js:717`). An interrupted move leaves such a duplicate, which
-  stays invisible.
+- [x] **The same task in two calendars was shown once.**
 - [ ] **Tasks which are each other's parent disappear.** [tested] They are counted
   but never displayed (`kanban.js:837`). *Fix:* show what remains at top level.
 - [ ] **Completed tasks have no `COMPLETED` date in Thunderbird**, and the dialog
@@ -159,9 +147,12 @@ Nothing was tried on an Android device.
 - [ ] Remove unneeded permissions from the manifest: `theme` and
   `menus.overrideContext` now; `cookies` and `contextualIdentities` with the
   container.
-- [ ] **Complete `THIRD-PARTY-LICENSES.md`** with what the APK distributes:
-  ical.js, tsdav and its dependencies, Capacitor, the Capawesome and Aparajita
-  plugins, Node.js. DOMPurify is missing too. To do before the first release.
+- [x] **`THIRD-PARTY-LICENSES.md` was incomplete.** Keep it up to date when a
+  dependency is added, and replace `apps/android/licenses/NODEJS-LICENSE.txt` with
+  the one of the new version when the Capawesome plugin changes its Node.js.
+- [ ] **`scripts/i18n.js` comes from a repository without any license.** Ask its
+  author for one, or write these few lines again.
+- [ ] The licenses are included in the APK, but no page displays them.
 - [ ] The version is repeated in `package.json`, `manifest.json` and
   `build.gradle`. Raise it for the columns, and derive it from a single place.
 - [ ] `FileProvider` is declared with the whole external storage and is not used:
@@ -194,6 +185,6 @@ Nothing was tried on an Android device.
 
 ## Suggested order
 
-1. DOMPurify, the security policy and the licences, before publishing an APK.
+1. The license of `i18n.js`, before publishing.
 2. A trial on a phone, starting with the system bars.
 3. Browser tests and continuous integration, before splitting `kanban.js`.
