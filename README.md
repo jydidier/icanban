@@ -26,6 +26,8 @@ npm run build:android       # APKs, see docs/BUILD.md for the requirements
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the three layers and their contracts
 - [docs/BUILD.md](docs/BUILD.md): building, trying and testing
+- [Releasing on GitHub](docs/BUILD.md#releasing-on-github): signing key and
+  publication of the Android application
 
 ## License
 

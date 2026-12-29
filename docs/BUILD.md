@@ -68,6 +68,21 @@ keyAlias=icanban
 keyPassword=...
 ```
 
+This file may also be kept outside the repository, under any name. Give its
+absolute path in the environment:
+
+```
+export ORG_GRADLE_PROJECT_icanbanKeystore=/home/me/icanban-keystore.properties
+```
+
+or once and for all in `~/.gradle/gradle.properties`:
+
+```
+icanbanKeystore=/home/me/icanban-keystore.properties
+```
+
+When calling Gradle directly, `-PicanbanKeystore=<path>` does the same.
+
 For each release:
 
 1. Increase `versionCode` and set `versionName` in
